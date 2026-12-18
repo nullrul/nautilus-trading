@@ -9,7 +9,7 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/pre-guard-writes.sh",
             "timeout": 5,
-            "statusMessage": "Checking write target…"
+            "statusMessage": "Checking write target\u2026"
           }
         ]
       }
@@ -22,16 +22,27 @@
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/post-format-lint.sh",
             "timeout": 30,
-            "statusMessage": "ruff format + fix…"
+            "statusMessage": "ruff format + fix\u2026"
           },
           {
             "type": "command",
             "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/post-typecheck.sh",
             "timeout": 60,
-            "statusMessage": "mypy type-check…"
+            "statusMessage": "mypy type-check\u2026"
           }
         ]
       }
     ]
+  },
+  "extraKnownMarketplaces": {
+    "pstack-claude": {
+      "source": {
+        "source": "github",
+        "repo": "michael-denyer/pstack-claude"
+      }
+    }
+  },
+  "enabledPlugins": {
+    "pstack@pstack-claude": true
   }
 }
