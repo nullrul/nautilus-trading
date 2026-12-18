@@ -14,6 +14,10 @@ Vendored from [mattpocock/skills](https://github.com/mattpocock/skills) at commi
 | `grilling`, `grill-me`, `grill-with-docs` | Stress-test a design before building; the last one records decisions as ADRs |
 | `handoff` | Compact a session for the next agent |
 
+## OpenSpec
+
+`openspec-*` skills and the `/opsx:*` commands in `.claude/commands/opsx/` drive the OpenSpec flow (explore, propose, apply, verify, archive). Copied from paper-trader's setup (`openspec` CLI 1.15.0). Specs and changes live in `openspec/`. Project context for them is in `openspec/config.yaml`.
+
 ## pstack plugin
 
 `.claude/settings.json` declares the [pstack-claude](https://github.com/michael-denyer/pstack-claude) plugin (Claude Code port of Cursor's pstack, MIT). Claude Code asks to trust the marketplace on first open, then installs it. Its skills appear as `pstack:<name>`, for example `pstack:poteto-mode`.
