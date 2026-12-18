@@ -33,12 +33,14 @@ htmlcov/
 
 # Claude Code / local tooling state
 # Ignore .claude/* by default, but track the team-shared guardrail hooks
-# and their settings. Personal state (skills/, worktrees/) stays local.
+# and their settings, plus the shared skills. Personal state (worktrees/) stays local.
 .claude/*
 !.claude/hooks/
 !.claude/hooks/**
 .claude/hooks/.logs/
 !.claude/settings.json
+!.claude/skills/
+!.claude/skills/**
 .playwright-mcp/
 .remember/
 .superpowers/
