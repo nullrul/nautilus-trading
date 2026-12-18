@@ -24,14 +24,8 @@ Things to know:
 - Its `tdd` overlaps ours. Ours is the unprefixed `tdd`.
 - Not auto-updated. Bump by reinstalling.
 
-## Rest of Pocock's pack
+## Not taken from Pocock
 
-Also vendored, but they overlap with how we already work, so use them on purpose:
-- Issue-tracker flow (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement`, `implement-spec`, `pr`): they publish to an issue tracker. Run `setup-matt-pocock-skills` first, and note our specs live in OpenSpec and our task status in Notion. `ask-matt` routes between them.
-- `pocock-code-review`: renamed from `code-review` so it does not shadow the built-in `/code-review`. Internal references were updated.
-- `pr`: our PR bodies must start with the attribution lines from the project instructions. Those win.
-- `git-guardrails-claude-code`: installs hooks that block `git push` and similar. Cloud workers push to their branch, so do not run it there.
-- Course- or TypeScript-specific, low value here: `scaffold-exercises`, `migrate-to-shoehorn`, `teach`, `wizard`.
-- Left out: Pocock's `in-progress/` folder, which he has not released.
+His issue-tracker flow (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement*`, `pr`, `ask-matt`, `setup-matt-pocock-skills`) and `code-review` are left out: our specs live in OpenSpec and task status in Notion. The same goes for his course- and TypeScript-specific skills and the unreleased `in-progress/` folder. `tdd` mentions a `code-review` skill; use the built-in `/code-review`.
 
 Garry Tan's gstack depends on its own install under `~/.claude/skills/gstack/bin`, which cloud workers do not have.
