@@ -4,7 +4,7 @@ Project skills that Claude Code loads in every session, including cloud workers.
 
 Vendored from [mattpocock/skills](https://github.com/mattpocock/skills) at commit `349eb10` (MIT, see `LICENSE-mattpocock-skills`). Only the agent-specific `agents/openai.yaml` files were dropped.
 
-Also vendored from [pstack](https://github.com/backnotprop/pstack) (a mirror of Cursor's pstack by Poteto, MIT, see `LICENSE-pstack`) at commit `9e96163`: five standalone skills, listed below. They are marked user-invoked only (`disable-model-invocation`).
+Also vendored from [pstack](https://github.com/backnotprop/pstack) (a mirror of Cursor's pstack by Poteto, MIT, see `LICENSE-pstack`) at commit `9e96163`: seven standalone skills, listed below. They are marked user-invoked only (`disable-model-invocation`).
 
 | Skill | Why we have it |
 | --- | --- |
@@ -19,6 +19,8 @@ Also vendored from [pstack](https://github.com/backnotprop/pstack) (a mirror of 
 | `principle-foundational-thinking` | Get core types and data shape right before logic (pstack) |
 | `principle-guard-the-context-window` | Keep bulk output in subagents (pstack) |
 | `unslop` | Strip AI tells from docs and Notion write-ups (pstack) |
+| `no-comments` | Delete needless code comments, fix the workaround behind each, offer lint/type encodings for real constraints (pstack) |
+| `why` | Cited read on design rationale and regressions; `no-comments` calls it (pstack) |
 | `bro` | Restate the last message in plain words (pstack) |
 
-Not vendored: Pocock's issue-tracker skills (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement*`, `code-review`, `pr`) need the tracker setup skill and overlap with our OpenSpec flow and `/code-review`. The rest of pstack is Cursor-specific (`Task` subagent types, `.cursor/` paths, model setup via `setup-pstack`), and `principle-never-block-on-the-human` contradicts our rule that unclear points go to the user. Garry Tan's gstack depends on its own install under `~/.claude/skills/gstack/bin`, which cloud workers do not have.
+Not vendored: Pocock's issue-tracker skills (`to-spec`, `to-tickets`, `triage`, `wayfinder`, `implement*`, `code-review`, `pr`) need the tracker setup skill and overlap with our OpenSpec flow and `/code-review`. `no-comments` also cites pstack's `poteto-mode`, `architect` and `principle-redesign-from-first-principles`, which are not vendored; it works without them. The rest of pstack is Cursor-specific (`Task` subagent types, `.cursor/` paths, model setup via `setup-pstack`), and `principle-never-block-on-the-human` contradicts our rule that unclear points go to the user. Garry Tan's gstack depends on its own install under `~/.claude/skills/gstack/bin`, which cloud workers do not have.
