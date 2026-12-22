@@ -9,7 +9,7 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 2. Manifest
 
-- [ ] 2.1 Write the manifest writer and loader with its field-by-field check. Verify every scenario in `specs/run-manifest/spec.md`
+- [x] 2.1 Write the manifest writer and loader with its field-by-field check. Verify every scenario in `specs/run-manifest/spec.md`
 
 ## 3. Per-pot risk layer
 
