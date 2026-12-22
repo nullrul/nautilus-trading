@@ -4,7 +4,7 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 1. Pin the version
 
-- [ ] 1.1 Pin `nautilus_trader[ib]==1.231.0` in `nautilus/pyproject.toml` and lock it. Add a test that fails when the installed version differs. Verify "One Nautilus version"
+- [x] 1.1 Pin `nautilus_trader[ib]==1.231.0` in `nautilus/pyproject.toml` and lock it. Add a test that fails when the installed version differs. Verify "One Nautilus version"
 - [ ] 1.2 Re-run `spike_two_pots.py` and `spike_pot_risk.py` as tests and keep them as the starting point for groups 3 and 4
 
 ## 2. Manifest

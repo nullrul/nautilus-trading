@@ -1,6 +1,6 @@
 # NautilusTrader Project
 
-Algorithmic trading project using [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) v1.224.0 — a high-performance trading platform with a Rust/Cython core and Python API.
+Algorithmic trading project using [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) v1.231.0 — a high-performance trading platform with a Rust/Cython core and Python API.
 
 ## Environment
 

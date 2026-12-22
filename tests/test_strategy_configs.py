@@ -105,7 +105,7 @@ def test_ema_cross_builder():
     )
     assert out["fast_ema_period"] == 20
     assert out["slow_ema_period"] == 50
-    assert out["ema_period"] == 50
+    assert "ema_period" not in out  # EMACrossConfig has no such field; Nautilus 1.231 rejects it
 
 
 def test_timesfm_swing_builder():
