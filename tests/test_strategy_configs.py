@@ -263,4 +263,5 @@ def test_all_registered_strategies_resolvable():
         "rvs_swing",
         "shock_guard",
         "kronos",
+        "reference_roundtrip",
     }

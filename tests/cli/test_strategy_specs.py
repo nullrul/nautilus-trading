@@ -47,10 +47,14 @@ EXPECTED_STRATEGY_PATHS: dict[str, tuple[str, str]] = {
         "strategies.crypto.kronos.strategy:KronosStrategy",
         "strategies.crypto.kronos.strategy:KronosStrategyConfig",
     ),
+    "reference_roundtrip": (
+        "strategies.futures.reference_roundtrip:ReferenceRoundTripStrategy",
+        "strategies.futures.reference_roundtrip:ReferenceRoundTripConfig",
+    ),
 }
 
 
-def test_strategy_specs_contains_exactly_nine_strategies():
+def test_strategy_specs_contains_exactly_the_registered_strategies():
     from nautilus_trading.cli._strategy_specs import STRATEGY_SPECS
 
     assert set(STRATEGY_SPECS) == set(EXPECTED_STRATEGY_PATHS)

@@ -25,7 +25,7 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 5. Validation
 
-- [ ] 5.1 Add the reference strategy as an entry point and the synthetic futures contract. Verify both known-answer scenarios with `FillModel(prob_slippage=1.0)`
+- [x] 5.1 Add the reference strategy as an entry point and the synthetic futures contract. Verify both known-answer scenarios with `FillModel(prob_slippage=1.0)`
 - [ ] 5.2 Add the baselines, the cost stress, freeze-then-score-once and the single-use approval. Verify every scenario in `specs/validation/spec.md`
 
 ## 6. Broker milestone (waits for the user's yes)
