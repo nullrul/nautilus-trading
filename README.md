@@ -18,7 +18,7 @@
   <img alt="Python" src="https://img.shields.io/badge/python-3.12--3.14-3776AB?logo=python&logoColor=white">
   <img alt="uv" src="https://img.shields.io/badge/managed%20by-uv-DE5FE9?logo=astral&logoColor=white">
   <img alt="Typer" src="https://img.shields.io/badge/CLI-Typer-009688">
-  <img alt="NautilusTrader" src="https://img.shields.io/badge/engine-NautilusTrader%201.224-0A0A0A">
+  <img alt="NautilusTrader" src="https://img.shields.io/badge/engine-NautilusTrader%201.231-0A0A0A">
 </p>
 
 A working algorithmic-trading workbench built on [NautilusTrader](https://github.com/nautechsystems/nautilus_trader) — the high-performance event-driven platform with a Rust/Cython core and Python API. The same venue-agnostic `Strategy` subclass runs unchanged across backtest, paper, and (scaffolded) live engines; what changes is a committed YAML run-config, not code. Strategies are discovered through Python entry points, so the in-repo book and any external plugin package register the same way. The repo also ships as a [Claude Code / APM](https://github.com/microsoft/apm) plugin, exposing the `nt` workflow through curated skills, slash commands, and an agent.

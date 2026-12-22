@@ -185,11 +185,13 @@ def _build_dca_bot(args: dict[str, Any]) -> dict[str, Any]:
 
 
 def _build_ema(args: dict[str, Any]) -> dict[str, Any]:
-    """EMA cross / swing strategies that need both slow and fast EMA periods."""
+    """EMA cross: fast and slow EMA periods only.
+
+    Its config has no ``ema_period`` field, and Nautilus 1.231 rejects unknown config fields.
+    """
     if not args.get("slow_ema") or not args.get("fast_ema"):
         raise ValueError("ema_cross requires slow_ema and fast_ema")
     out = _base(args)
-    out["ema_period"] = args["slow_ema"]
     out["fast_ema_period"] = args["fast_ema"]
     out["slow_ema_period"] = args["slow_ema"]
     return out
