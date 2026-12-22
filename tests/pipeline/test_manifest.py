@@ -18,8 +18,12 @@ EXPECTED = {"catalog_version": "cat-1", "instrument_id": "ESH7.XCME", **NOW}
 
 def _written(tmp_path: Path) -> Path:
     manifest = build_manifest(
-        pot_id="PotA-001", strategy="ema_cross", config=CONFIG, catalog_version="cat-1",
-        instrument_id="ESH7.XCME", **NOW,
+        pot_id="PotA-001",
+        strategy="ema_cross",
+        config=CONFIG,
+        catalog_version="cat-1",
+        instrument_id="ESH7.XCME",
+        **NOW,
     )
     path = tmp_path / "manifest.yaml"
     write_manifest(manifest, path)
@@ -36,8 +40,14 @@ def test_matching_manifest_returns_the_strategy_and_config(tmp_path: Path) -> No
 def test_manifest_records_every_field(tmp_path: Path) -> None:
     text = _written(tmp_path).read_text()
     for field in (
-        "pot_id", "strategy", "config", "config_hash", "code_commit",
-        "nautilus_version", "catalog_version", "instrument_id",
+        "pot_id",
+        "strategy",
+        "config",
+        "config_hash",
+        "code_commit",
+        "nautilus_version",
+        "catalog_version",
+        "instrument_id",
     ):
         assert f"{field}:" in text
 
@@ -80,7 +90,10 @@ def test_unknown_field_fails(tmp_path: Path) -> None:
 
 def test_defaults_use_the_running_commit_and_nautilus_version(tmp_path: Path) -> None:
     manifest = build_manifest(
-        pot_id="PotA-001", strategy="ema_cross", config=CONFIG, catalog_version="cat-1",
+        pot_id="PotA-001",
+        strategy="ema_cross",
+        config=CONFIG,
+        catalog_version="cat-1",
         instrument_id="ESH7.XCME",
     )
     path = tmp_path / "manifest.yaml"
