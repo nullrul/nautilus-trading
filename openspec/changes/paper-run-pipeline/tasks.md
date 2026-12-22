@@ -19,9 +19,9 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 4. Thin runtime
 
-- [ ] 4.1 Add the IBKR node builder beside `paper_trade/node_config.py`, built but not started, with a fake connection
-- [ ] 4.2 Start only from a manifest. Verify "The runtime starts only from a matching manifest"
-- [ ] 4.3 Add the hard paper check with a fake connection. Verify both "refuses a non-paper account" scenarios
+- [x] 4.1 Add the IBKR node builder beside `paper_trade/node_config.py`, built but not started, with a fake connection
+- [x] 4.2 Start only from a manifest. Verify "The runtime starts only from a matching manifest"
+- [x] 4.3 Add the hard paper check with a fake connection. Verify both "refuses a non-paper account" scenarios
 
 ## 5. Validation
 
