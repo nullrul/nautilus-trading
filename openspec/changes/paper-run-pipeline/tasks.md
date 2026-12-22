@@ -13,8 +13,8 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 3. Per-pot risk layer
 
-- [ ] 3.1 Write `PotStrategy` with daily loss, drawdown stop, position cap and the SQLite audit log, from `spike_pot_risk.py`. Verify every scenario in `specs/pot-risk-layer/spec.md` except the kill switch
-- [ ] 3.2 Add the kill switch that survives a restart, and the test that a plain opposite order opens a separate short
+- [x] 3.1 Write `PotStrategy` with daily loss, drawdown stop, position cap and the SQLite audit log, from `spike_pot_risk.py`. Verify every scenario in `specs/pot-risk-layer/spec.md` except the kill switch
+- [x] 3.2 Add the kill switch that survives a restart, and the test that a plain opposite order opens a separate short
 - [ ] 3.3 Replace the `RiskGuard` mixin in `strategies/crypto/risk_guard.py` and move its users to `PotStrategy`. Re-verify on the pinned version that the layer does not rely on Nautilus's own balance or notional checks
 
 ## 4. Thin runtime

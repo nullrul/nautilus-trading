@@ -26,11 +26,17 @@ class OneShot(Strategy):
     def on_bar(self, bar: Bar) -> None:  # noqa: ARG002
         self.n += 1
         if self.n == 1:
-            self.submit_order(self.order_factory.market(INST.id, OrderSide.BUY, Quantity.from_int(self.config.qty)))
+            self.submit_order(
+                self.order_factory.market(
+                    INST.id, OrderSide.BUY, Quantity.from_int(self.config.qty)
+                )
+            )
         if self.config.exit_on_bar and self.n == self.config.exit_on_bar:
             if self.config.plain_sell:
                 self.submit_order(
-                    self.order_factory.market(INST.id, OrderSide.SELL, Quantity.from_int(self.config.qty))
+                    self.order_factory.market(
+                        INST.id, OrderSide.SELL, Quantity.from_int(self.config.qty)
+                    )
                 )
             else:
                 self.close_all_positions(INST.id)
@@ -39,8 +45,21 @@ class OneShot(Strategy):
 def run(exit_a: OneShotCfg):
     engine = new_engine()
     engine.add_data(hourly_bars(6))
-    engine.add_strategy(OneShot(OneShotCfg(**{**_fields(exit_a), "strategy_id": "PotA-001", "oms_type": "HEDGING", "order_id_tag": "A"})))
-    engine.add_strategy(OneShot(OneShotCfg(qty=25, strategy_id="PotB-001", oms_type="HEDGING", order_id_tag="B")))
+    engine.add_strategy(
+        OneShot(
+            OneShotCfg(
+                **{
+                    **_fields(exit_a),
+                    "strategy_id": "PotA-001",
+                    "oms_type": "HEDGING",
+                    "order_id_tag": "A",
+                }
+            )
+        )
+    )
+    engine.add_strategy(
+        OneShot(OneShotCfg(qty=25, strategy_id="PotB-001", oms_type="HEDGING", order_id_tag="B"))
+    )
     engine.run()
     return engine
 
@@ -75,7 +94,15 @@ def test_ibkr_node_config_builds_without_starting():
     ip = InteractiveBrokersInstrumentProviderConfig()
     cfg = TradingNodeConfig(
         risk_engine=LiveRiskEngineConfig(max_notional_per_order={"AAA.XNAS": 5000}),
-        data_clients={"IBKR": InteractiveBrokersDataClientConfig(ibg_host="127.0.0.1", ibg_port=4002, instrument_provider=ip)},
-        exec_clients={"IBKR": InteractiveBrokersExecClientConfig(ibg_host="127.0.0.1", ibg_port=4002, account_id="PAPER", instrument_provider=ip)},
+        data_clients={
+            "IBKR": InteractiveBrokersDataClientConfig(
+                ibg_host="127.0.0.1", ibg_port=4002, instrument_provider=ip
+            )
+        },
+        exec_clients={
+            "IBKR": InteractiveBrokersExecClientConfig(
+                ibg_host="127.0.0.1", ibg_port=4002, account_id="PAPER", instrument_provider=ip
+            )
+        },
     )
     assert sorted(cfg.exec_clients) == ["IBKR"]
