@@ -1,0 +1,39 @@
+# Spec Delta
+
+## Purpose
+
+A thin runtime starts the validated strategy on IBKR prices and sends its orders to the paper account, and refuses everything else.
+
+## ADDED Requirements
+
+### Requirement: The runtime starts only from a matching manifest
+The runtime SHALL load the strategy and config from a manifest and SHALL NOT accept a strategy or config from anywhere else. A failed manifest check SHALL stop the start before any connection is opened.
+
+#### Scenario: Changed commit
+- **WHEN** the code commit differs from the manifest
+- **THEN** the runtime exits with the field named and has opened no connection
+
+### Requirement: The runtime refuses a non-paper account
+After connecting, and before any order, the runtime SHALL check that the gateway port is a paper port and that the account id starts with `DU`. It SHALL log the account type and the port, never the account number. On any other result it SHALL shut down without sending an order.
+
+#### Scenario: A live account id
+- **WHEN** a fake connection reports an account id that does not start with `DU`
+- **THEN** the runtime shuts down and no order was sent
+
+#### Scenario: A live port
+- **WHEN** a fake connection reports a live port
+- **THEN** the runtime shuts down and no order was sent
+
+### Requirement: The node config builds without starting
+The IBKR node config SHALL be buildable and testable without IB Gateway. Tests SHALL use a fake connection and SHALL NOT reach a gateway.
+
+#### Scenario: Building the config
+- **WHEN** the config is built in a test
+- **THEN** it holds IBKR data and execution clients and the manifest's strategy, and nothing has connected
+
+### Requirement: One Nautilus version
+Every repo SHALL pin the same Nautilus version, 1.231.0, with the `ib` extra. A test SHALL fail if the installed version differs.
+
+#### Scenario: Version drift
+- **WHEN** the installed Nautilus version is not 1.231.0
+- **THEN** the version test fails

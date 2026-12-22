@@ -1,0 +1,34 @@
+# Tasks
+
+Write the test first in every task. Tests use fakes and never reach IB Gateway, Notion or `claude`. `make lint` and `make test` pass at the end of every group. Groups 1 to 5 need no account and no network beyond installing packages.
+
+## 1. Pin the version
+
+- [ ] 1.1 Pin `nautilus_trader[ib]==1.231.0` in `nautilus/pyproject.toml` and lock it. Add a test that fails when the installed version differs. Verify "One Nautilus version"
+- [ ] 1.2 Re-run `spike_two_pots.py` and `spike_pot_risk.py` as tests and keep them as the starting point for groups 3 and 4
+
+## 2. Manifest
+
+- [ ] 2.1 Write the manifest writer and loader with its field-by-field check. Verify every scenario in `specs/run-manifest/spec.md`
+
+## 3. Per-pot risk layer
+
+- [ ] 3.1 Write `PotStrategy` with daily loss, drawdown stop, position cap and the SQLite audit log, from `spike_pot_risk.py`. Verify every scenario in `specs/pot-risk-layer/spec.md` except the kill switch
+- [ ] 3.2 Add the kill switch that survives a restart, and the test that a plain opposite order opens a separate short
+- [ ] 3.3 Replace the `RiskGuard` mixin in `strategies/crypto/risk_guard.py` and move its users to `PotStrategy`. Re-verify on the pinned version that the layer does not rely on Nautilus's own balance or notional checks
+
+## 4. Thin runtime
+
+- [ ] 4.1 Add the IBKR node builder beside `paper_trade/node_config.py`, built but not started, with a fake connection
+- [ ] 4.2 Start only from a manifest. Verify "The runtime starts only from a matching manifest"
+- [ ] 4.3 Add the hard paper check with a fake connection. Verify both "refuses a non-paper account" scenarios
+
+## 5. Validation
+
+- [ ] 5.1 Add the reference strategy as an entry point and the synthetic futures contract. Verify both known-answer scenarios with `FillModel(prob_slippage=1.0)`
+- [ ] 5.2 Add the baselines, the cost stress, freeze-then-score-once and the single-use approval. Verify every scenario in `specs/validation/spec.md`
+
+## 6. Broker milestone (waits for the user's yes)
+
+- [ ] 6.1 Write the stock and dated futures order code against the fake connection, with reconciliation and the restart check. Verify the scenarios in `specs/broker-milestone/spec.md` with fakes
+- [ ] 6.2 Ask the user for a yes, then run the milestone on the paper account. Do not start this task without it

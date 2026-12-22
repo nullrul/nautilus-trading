@@ -7,6 +7,8 @@ context: |
   - Honest numbers: costs and tax are counted, no test sees future prices, every pot gets the same start money, fees and tax model.
   - Python 3.12+, uv only, venv in nautilus/.venv. Lint with ruff, mypy and vulture (make lint).
   - No account numbers, money figures or secrets in committed files.
+  - NautilusTrader defines the strategy interface, runs backtests and executes. Do not add a second simulator.
+  - Running anything against IB Gateway, placing paper orders or starting a schedule waits for the user's yes. Tests use fakes and never reach IB Gateway, Notion or `claude`.
 
 rules:
   proposal:
