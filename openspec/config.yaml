@@ -1,16 +1,17 @@
 schema: spec-driven
 
 context: |
-  - Orders go to the IBKR paper account only. Any move to real money is a separate promotion step that waits for the user's yes.
-  - When in doubt, no trade: any failed check stops the order.
-  - Honest numbers: costs are counted, and no test sees future prices.
+  - Nautilus Trading is the strategy and execution package of agent-trader: strategies are backtested here and approved pots trade on the IBKR paper account.
+  - Paper account only. Moving to real money is a separate promotion step that waits for the user's yes.
+  - Strategies are venue-agnostic: the same Strategy runs in backtest and live with no code change.
+  - Honest numbers: costs and tax are counted, no test sees future prices, every pot gets the same start money, fees and tax model.
+  - Python 3.12+, uv only, venv in nautilus/.venv. Lint with ruff, mypy and vulture (make lint).
+  - No account numbers, money figures or secrets in committed files.
   - NautilusTrader defines the strategy interface, runs backtests and executes. Do not add a second simulator.
-  - Running anything against IB Gateway, placing paper orders or starting a schedule waits for the user's yes. Code, specs and tests can go ahead.
-  - Tests force fakes and never reach IB Gateway, Notion or `claude`.
-  - No account numbers, balances or secrets in files that git tracks.
+  - Running anything against IB Gateway, placing paper orders or starting a schedule waits for the user's yes. Tests use fakes and never reach IB Gateway, Notion or `claude`.
 
 rules:
   proposal:
     - Say what is out of scope.
   specs:
-    - Write plain sentences that can be read aloud.
+    - Write plain sentences the user can follow when they are read aloud.
