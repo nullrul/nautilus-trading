@@ -141,3 +141,74 @@ def test_a_different_configured_account_shuts_down(tmp_path: Path) -> None:
         runtime(manifest_file(tmp_path), spy).start()
     assert spy.gateway.closed
     assert spy.nodes_run == []
+
+
+def _second_manifest_file(tmp_path: Path, **overrides: str) -> Path:
+    manifest = build_manifest(
+        pot_id=overrides.get("pot_id", "PotB-001"),
+        strategy="reference_roundtrip",
+        config={
+            "instrument_id": "TSTH7.SIM",
+            "bar_type": "TSTH7.SIM-1-HOUR-LAST-EXTERNAL",
+            "trade_size": 1,
+        },
+        catalog_version=overrides.get("catalog_version", "cat-1"),
+        instrument_id="TSTH7.SIM",
+        **NOW,
+    )
+    path = tmp_path / "manifest_b.yaml"
+    write_manifest(manifest, path)
+    return path
+
+
+def test_two_pots_run_in_one_node(tmp_path: Path) -> None:
+    spy = Spy()
+    PaperRuntime(
+        [manifest_file(tmp_path), _second_manifest_file(tmp_path)],
+        catalog_version="cat-1",
+        instrument_id=["EUR/USD.SIM", "TSTH7.SIM"],
+        connect=spy.connect,
+        run_node=spy.run_node,
+        account_id="DU1234567",
+        code_commit=NOW["code_commit"],
+        nautilus_version=NOW["nautilus_version"],
+    ).start()
+    (config,) = spy.nodes_run
+    paths = [s.strategy_path for s in config.strategies]  # type: ignore[attr-defined]
+    assert paths == [
+        "strategies.forex.ema_cross:EMACrossStrategy",
+        "strategies.futures.reference_roundtrip:ReferenceRoundTripStrategy",
+    ]
+
+
+def test_one_failing_manifest_stops_both_pots_before_any_connection(tmp_path: Path) -> None:
+    spy = Spy()
+    runtime_two = PaperRuntime(
+        [manifest_file(tmp_path), _second_manifest_file(tmp_path, catalog_version="cat-OLD")],
+        catalog_version="cat-1",
+        instrument_id=["EUR/USD.SIM", "TSTH7.SIM"],
+        connect=spy.connect,
+        run_node=spy.run_node,
+        account_id="DU1234567",
+        code_commit=NOW["code_commit"],
+        nautilus_version=NOW["nautilus_version"],
+    )
+    with pytest.raises(ManifestError, match="catalog_version"):
+        runtime_two.start()
+    assert spy.gateways == []
+    assert spy.nodes_run == []
+
+
+def test_two_pots_cannot_share_a_pot_id(tmp_path: Path) -> None:
+    spy = Spy()
+    with pytest.raises(ManifestError, match="own pot_id"):
+        PaperRuntime(
+            [manifest_file(tmp_path), _second_manifest_file(tmp_path, pot_id="PotA-001")],
+            catalog_version="cat-1",
+            instrument_id=["EUR/USD.SIM", "TSTH7.SIM"],
+            connect=spy.connect,
+            run_node=spy.run_node,
+            account_id="DU1234567",
+            code_commit=NOW["code_commit"],
+            nautilus_version=NOW["nautilus_version"],
+        ).start()
