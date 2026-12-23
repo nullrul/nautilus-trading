@@ -22,11 +22,12 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 - [x] 4.1 Add the IBKR node builder beside `paper_trade/node_config.py`, built but not started, with a fake connection
 - [x] 4.2 Start only from a manifest. Verify "The runtime starts only from a matching manifest"
 - [x] 4.3 Add the hard paper check with a fake connection. Verify both "refuses a non-paper account" scenarios
+- [ ] 4.4 Let the runtime load one manifest per pot (a baseline and one other strategy) into one node, with per-pot ids and risk layers. Verify the two-pot scenarios in `specs/paper-runtime/spec.md` with fakes
 
 ## 5. Validation
 
 - [x] 5.1 Add the reference strategy as an entry point and the synthetic futures contract. Verify both known-answer scenarios with `FillModel(prob_slippage=1.0)`
-- [ ] 5.2 Add the baselines, the cost stress, freeze-then-score-once and the single-use approval. Verify every scenario in `specs/validation/spec.md`
+- [x] 5.2 Add the baselines, the cost stress, freeze-then-score-once and the single-use approval. Verify every scenario in `specs/validation/spec.md`
 
 ## 6. Broker milestone (waits for the user's yes)
 
