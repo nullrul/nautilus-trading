@@ -21,6 +21,7 @@ from nautilus_trader.model.enums import PriceType
 from nautilus_trader.trading.strategy import Strategy
 
 from nautilus_trading.pipeline.approvals import ApprovalRequest, Verdict, get_source
+from nautilus_trading.pipeline.pot_approvals import get_pot_source
 
 # one worker: requests reach the person one at a time, in order
 _POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="approval")
@@ -36,7 +37,7 @@ class PotStrategyConfig(StrategyConfig, frozen=True):
     daily_loss_limit: float | None = None  # money lost in one trading day
     drawdown_stop_pct: float | None = None  # percent of start money lost since the pot began
     max_position_notional: float | None = None  # open notional after the order
-    approval: str | None = None  # "per_trade" or "per_day": a person says yes first; None: no gate
+    approval: str | None = None  # "pot", "per_trade", "per_day" or None (no gate); see approvals.py
     approval_timeout_s: int = 120  # no answer by then means no trade
 
 
@@ -117,6 +118,10 @@ class PotStrategy(Strategy):
             return "kill_switch"
         if order.is_reduce_only:  # closing a position is always allowed
             return ""
+        if cfg.approval == "pot":  # the pot trades only while the person's decision says Approved
+            pots = get_pot_source()
+            if pots is None or not pots.approved(cfg.pot_id):
+                return "pot_not_approved"  # fail closed
         equity = self.pot_equity()
         today = self.clock.utc_now().date()
         if today != self._day:  # a new trading day resets the daily limit
@@ -177,7 +182,9 @@ class PotStrategy(Strategy):
 
     def _needs_approval(self, order: Any) -> bool:  # noqa: ANN401
         cfg: PotStrategyConfig = self.config
-        if cfg.approval is None or order.is_reduce_only:  # closing a position needs no yes
+        if (
+            cfg.approval not in ("per_trade", "per_day") or order.is_reduce_only
+        ):  # closing a position needs no yes
             return False
         return not (cfg.approval == "per_day" and self._approved_day == self.clock.utc_now().date())
 

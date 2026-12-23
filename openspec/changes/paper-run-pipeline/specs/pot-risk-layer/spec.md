@@ -73,3 +73,18 @@ When a pot has `approval` set, an entry order SHALL wait for a person's yes and 
 #### Scenario: Two orders at once
 - **WHEN** a pot submits two entry orders together
 - **THEN** the person is asked about them one at a time, in order
+
+### Requirement: A pot trades only while its proposal is approved
+A pot with `approval` set to `pot` SHALL send an entry order only while the person's Decision on its proposal row says Approved. An empty, Rejected or Retired Decision, a table that cannot be read, or a read older than five minutes SHALL mean no entry order. A closing order SHALL always be allowed. The Decision SHALL have no expiry and SHALL be read, never written, by the trading program. No Claude session SHALL write the Decision field.
+
+#### Scenario: Approved
+- **WHEN** the Decision of a pot's row is Approved
+- **THEN** the pot enters trades within its limits, and nobody is asked per trade
+
+#### Scenario: Not approved
+- **WHEN** the Decision is empty, Rejected or Retired, or the table cannot be read
+- **THEN** the pot sends no entry order and the audit log says `pot_not_approved`
+
+#### Scenario: Retired while running
+- **WHEN** the Decision changes from Approved to Retired during the day
+- **THEN** the pot sends no new entry order from the next read, and still closes its position

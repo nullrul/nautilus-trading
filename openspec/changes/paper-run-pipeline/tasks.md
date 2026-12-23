@@ -41,4 +41,5 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 - [x] 7.1 Add the approval gate to `PotStrategy` with a swappable source, the Mac dialog with Touch ID or password, and a fake for tests. Verify the three scenarios in `specs/pot-risk-layer/spec.md`
 - [x] 7.2 Add the paper service, the pots run and `scripts/paper_service.sh on|off|status`. Verify the two service scenarios in `specs/paper-runtime/spec.md` with fakes
+- [x] 7.4 Replace the per-trade ask with approval of each pot in a Notion proposals table (read-only, fails closed); the per-trade Mac dialog stays as an opt-in source
 - [ ] 7.3 Rul turns the service on and answers the first requests on the Mac

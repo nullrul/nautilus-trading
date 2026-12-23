@@ -90,7 +90,21 @@ class FakeGateway:
         pass
 
 
-def _run_pots(tmp_path: Path, *, gateway: FakeGateway, now: datetime):
+class Decisions:
+    def __init__(self, *approved: str) -> None:
+        self.keys = set(approved)
+
+    def approved(self, pot_id: str) -> bool:
+        return pot_id in self.keys
+
+
+def _run_pots(
+    tmp_path: Path,
+    *,
+    gateway: FakeGateway,
+    now: datetime,
+    pots: Decisions | None = None,
+):
     nodes: list[object] = []
     code = pots_run.run(
         {},
@@ -98,6 +112,7 @@ def _run_pots(tmp_path: Path, *, gateway: FakeGateway, now: datetime):
         run_node=nodes.append,
         now=lambda: now,
         state_root=tmp_path,
+        pots=pots if pots is not None else Decisions("Base-001", "Trend-001"),
     )
     return code, nodes
 
@@ -145,3 +160,26 @@ def test_each_pot_has_its_own_limits_and_state_folder(tmp_path: Path) -> None:
     assert base.pot_id != trend.pot_id
     assert base.config["state_dir"] != trend.config["state_dir"]
     assert base.config["daily_loss_limit"] == trend.config["daily_loss_limit"] == 100.0
+
+
+def test_only_approved_pots_start(tmp_path: Path) -> None:
+    code, nodes = _run_pots(tmp_path, gateway=FakeGateway(), now=OPEN, pots=Decisions("Base-001"))
+    assert code == 0
+    (config,) = nodes
+    assert [s.config["strategy_id"] for s in config.strategies] == ["Base-001"]  # type: ignore[attr-defined]
+
+
+def test_no_approved_pot_means_no_node(tmp_path: Path) -> None:
+    code, nodes = _run_pots(tmp_path, gateway=FakeGateway(), now=OPEN, pots=Decisions())
+    assert code == 3
+    assert nodes == []
+
+
+def test_no_notion_setup_means_no_node(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("nautilus_trading.pipeline.pots_run.load_notion_approvals", lambda _e: None)
+    nodes: list[object] = []
+    code = pots_run.run(
+        {}, connect=FakeGateway, run_node=nodes.append, now=lambda: OPEN, state_root=tmp_path
+    )
+    assert code == 3
+    assert nodes == []
