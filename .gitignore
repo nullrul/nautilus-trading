@@ -86,3 +86,6 @@ dist/
 # ignored by the .claude/* rule above.
 apm_modules/
 .eval/
+
+# Paper milestone driver state (task 6.2)
+nautilus/.milestone-state/
