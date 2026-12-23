@@ -29,6 +29,8 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 - [x] 5.1 Add the reference strategy as an entry point and the synthetic futures contract. Verify both known-answer scenarios with `FillModel(prob_slippage=1.0)`
 - [x] 5.2 Add the baselines, the cost stress, freeze-then-score-once and the single-use approval. Verify every scenario in `specs/validation/spec.md`
 
+- [x] 5.3 Add the two pots for the initial goal: the baseline `hold_one` and the trend pot `ema_trend`, both on the risk-layer base class. Verify them side by side in one backtest, with costs charged per pot
+
 ## 6. Broker milestone (waits for the user's yes)
 
 - [ ] 6.1 Write the stock and dated futures order code against the fake connection, with reconciliation and the restart check. Verify the scenarios in `specs/broker-milestone/spec.md` with fakes

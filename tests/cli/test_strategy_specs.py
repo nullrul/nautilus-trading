@@ -51,6 +51,14 @@ EXPECTED_STRATEGY_PATHS: dict[str, tuple[str, str]] = {
         "strategies.futures.reference_roundtrip:ReferenceRoundTripStrategy",
         "strategies.futures.reference_roundtrip:ReferenceRoundTripConfig",
     ),
+    "hold_one": (
+        "strategies.futures.hold_one:HoldOneStrategy",
+        "strategies.futures.hold_one:HoldOneConfig",
+    ),
+    "ema_trend": (
+        "strategies.futures.ema_trend:EmaTrendStrategy",
+        "strategies.futures.ema_trend:EmaTrendConfig",
+    ),
 }
 
 
