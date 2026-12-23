@@ -59,3 +59,14 @@ The person SHALL turn the service on once and off with one command each. While o
 #### Scenario: Kill file
 - **WHEN** the `KILL` file exists
 - **THEN** nothing runs
+
+### Requirement: The service follows the US market calendar
+The service SHALL treat US market holidays as closed days and 13:00 early closes as the day's end, and the pots SHALL stop 10 minutes before the day's actual close so they end flat.
+
+#### Scenario: Early close
+- **WHEN** the day is an early-close day such as 24 December 2026
+- **THEN** the pots stop at 12:50 New York time
+
+#### Scenario: Holiday
+- **WHEN** the day is a market holiday such as 25 December 2026
+- **THEN** no program starts a node

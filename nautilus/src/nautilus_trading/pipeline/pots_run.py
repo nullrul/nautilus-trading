@@ -45,6 +45,7 @@ from nautilus_trading.pipeline.runtime import (
     PaperRuntime,
     check_paper,
 )
+from nautilus_trading.pipeline.us_market import seconds_to
 
 log = logging.getLogger(__name__)
 
@@ -54,7 +55,7 @@ INSTRUMENT = "SPY.SMART"
 BAR_TYPE = f"{INSTRUMENT}-1-MINUTE-LAST-EXTERNAL"
 CATALOG_VERSION = "ibkr-delayed"
 _NEW_YORK = ZoneInfo("America/New_York")
-STOP_BEFORE_CLOSE = timedelta(minutes=10)  # stop at 15:50 New York so positions close in time
+STOP_BEFORE_CLOSE = timedelta(minutes=10)  # 15:50 New York (12:50 on an early close)
 
 
 def pot_manifests(state_root: Path, approval: str = "pot") -> list[Manifest]:
@@ -94,9 +95,7 @@ def pot_manifests(state_root: Path, approval: str = "pot") -> list[Manifest]:
 
 
 def seconds_until_stop(now: datetime) -> float:
-    local = now.astimezone(_NEW_YORK)
-    close = local.replace(hour=16, minute=0, second=0, microsecond=0)
-    return max(0.0, (close - STOP_BEFORE_CLOSE - local).total_seconds())
+    return seconds_to(now, int(STOP_BEFORE_CLOSE.total_seconds() // 60))
 
 
 def node_options() -> dict[str, object]:

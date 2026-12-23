@@ -12,7 +12,7 @@ Order of work, each step stops the run with no order if it fails:
 1. A short read-only probe connection (client id 91) gives the port and account id;
    ``runtime.check_paper`` runs FIRST, then the optional env account is compared.
 2. Market guard. Nothing is ordered unless the US stock market is in regular hours
-   (Mon-Fri 09:30-16:00 New York; holidays are not known to the guard) AND a fresh bar
+   (Mon-Fri 09:30-16:00 New York, 13:00 on early-close days, closed on holidays) AND a fresh bar
    (at most 30 minutes old, as delayed data runs 15 minutes behind) arrives for BOTH SPY and
    the MES inside 5 minutes of the start. Nothing is queued: on abort every order is cancelled.
 3. In ``on_start`` the MES instrument loaded by IB is checked with ``milestone.verify_contract``
@@ -62,6 +62,7 @@ from nautilus_trading.pipeline.pot_approvals import (
     set_pot_source,
 )
 from nautilus_trading.pipeline.runtime import IBKR, Gateway, NotPaperError, check_paper
+from nautilus_trading.pipeline.us_market import session_open
 
 log = logging.getLogger(__name__)
 
@@ -83,9 +84,8 @@ _NEW_YORK = ZoneInfo("America/New_York")
 
 
 def us_stock_open(now: datetime) -> bool:
-    """Regular US stock hours. Holidays are not known: the fresh-bar rule covers them."""
-    local = now.astimezone(_NEW_YORK)
-    return local.weekday() < 5 and (9, 30) <= (local.hour, local.minute) < (16, 0)
+    """Regular US stock hours, with holidays and early closes (see ``us_market``)."""
+    return session_open(now)
 
 
 def is_fresh(now_ns: int, bar_ts_ns: int) -> bool:
