@@ -5,6 +5,8 @@
 #   scripts/paper_service.sh off      kill switch, stop, remove
 #   scripts/paper_service.sh status   is it running, and what did it last do
 #
+# Pots trade only while their row in the Notion table Pot proposals says Approved. Read access: put
+# a Notion integration token (connected to that table) in ~/.config/agent-trader/notion-token, chmod 600.
 # Paper account only. IB Gateway must be running, logged in to the paper account, API on port 4002.
 set -euo pipefail
 

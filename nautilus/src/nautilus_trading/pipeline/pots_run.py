@@ -28,11 +28,15 @@ from nautilus_trader.adapters.interactive_brokers.factories import (
 from nautilus_trader.config import TradingNodeConfig
 from nautilus_trader.live.node import TradingNode
 
-from nautilus_trading.pipeline.approvals import ApprovalSource, MacApproval, set_source
 from nautilus_trading.pipeline.manifest import Manifest, build_manifest, write_manifest
 from nautilus_trading.pipeline.milestone_run import (
     IbGateway,
     us_stock_open,
+)
+from nautilus_trading.pipeline.pot_approvals import (
+    PotApprovals,
+    load_notion_approvals,
+    set_pot_source,
 )
 from nautilus_trading.pipeline.runtime import (
     IBKR,
@@ -53,7 +57,7 @@ _NEW_YORK = ZoneInfo("America/New_York")
 STOP_BEFORE_CLOSE = timedelta(minutes=10)  # stop at 15:50 New York so positions close in time
 
 
-def pot_manifests(state_root: Path, approval: str = "per_trade") -> list[Manifest]:
+def pot_manifests(state_root: Path, approval: str = "pot") -> list[Manifest]:
     """The baseline and the trend pot, each with its own id, size, limits and state folder."""
     common = {
         "instrument_id": INSTRUMENT,
@@ -64,7 +68,7 @@ def pot_manifests(state_root: Path, approval: str = "per_trade") -> list[Manifes
         "daily_loss_limit": 100.0,
         "drawdown_stop_pct": 10.0,
         "max_position_notional": 2_000.0,
-        "approval": approval,  # a person says yes before each entry order
+        "approval": approval,  # "pot": trades only while the person's decision says Approved
     }
     pots = [
         ("Base-001", "hold_one", "B", {}),
@@ -135,7 +139,7 @@ def run(
     run_node: Callable[[TradingNodeConfig], None] = run_node_until_close,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     state_root: Path = STATE_ROOT,
-    source: ApprovalSource | None = None,
+    pots: PotApprovals | None = None,
 ) -> int:
     env = os.environ if env is None else env
     gateway = connect()
@@ -154,8 +158,15 @@ def run(
     if not us_stock_open(now()) or seconds_until_stop(now()) <= 0:
         print("refused: the US stock market is closed or about to close")  # noqa: T201
         return 3
-    set_source(source or MacApproval())  # entry orders wait for the person's yes
-    manifests = pot_manifests(state_root, env.get("PAPER_APPROVAL", "per_trade"))
+    approvals = pots or load_notion_approvals(env)
+    if approvals is None:
+        print("waiting: no Notion token or proposals table is set up, so nothing is approved")  # noqa: T201
+        return 3
+    set_pot_source(approvals)
+    manifests = [m for m in pot_manifests(state_root) if approvals.approved(m.pot_id)]
+    if not manifests:
+        print("waiting: no pot is approved in Notion yet")  # noqa: T201
+        return 3
     paths = []
     state_root.mkdir(parents=True, exist_ok=True)
     for manifest in manifests:

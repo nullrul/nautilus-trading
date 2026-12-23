@@ -50,7 +50,7 @@ Every repo SHALL pin the same Nautilus version, 1.231.0, with the `ib` extra. A 
 - **THEN** the version test fails
 
 ### Requirement: An always-on paper service the person turns on and off
-The person SHALL turn the service on once and off with one command each. While on, it SHALL wait for US market hours, run the two-order milestone, and run the baseline and trend pots only after the milestone has passed. A refusal for a non-paper account, three failed milestone tries, or a `KILL` file SHALL stop it. Every entry order SHALL still need the person's yes. No Claude session SHALL install, start or trigger it.
+The person SHALL turn the service on once and off with one command each. While on, it SHALL wait for US market hours, run the two-order milestone, and run the baseline and trend pots only after the milestone has passed. A refusal for a non-paper account, three failed milestone tries, or a `KILL` file SHALL stop it. The pots run SHALL start only the pots whose proposal is Approved, and the milestone SHALL wait for its own approval. No Claude session SHALL install, start or trigger it.
 
 #### Scenario: The milestone has not passed
 - **WHEN** the market is open and the milestone has not passed

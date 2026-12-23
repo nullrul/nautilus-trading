@@ -52,10 +52,27 @@ class Spy:
         self.nodes.append((config, strategy))
 
 
-def go(tmp_path: Path, spy: Spy, gateway: FakeGateway | None = None, env=None, now=OPEN) -> int:
+class Decisions:
+    """A fake proposals table: the pots whose Decision says Approved."""
+
+    def __init__(self, *approved: str) -> None:
+        self.keys = set(approved)
+
+    def approved(self, pot_id: str) -> bool:
+        return pot_id in self.keys
+
+
+def go(
+    tmp_path: Path, spy: Spy, gateway: FakeGateway | None = None, env=None, now=OPEN, pots=None
+) -> int:
     gw = gateway or FakeGateway()
     return mr.run(
-        env or {}, connect=lambda: gw, run_node=spy.run_node, now=lambda: now, state_dir=tmp_path
+        env or {},
+        connect=lambda: gw,
+        run_node=spy.run_node,
+        now=lambda: now,
+        state_dir=tmp_path,
+        pots=pots if pots is not None else Decisions("Mile-001"),
     )
 
 
@@ -167,3 +184,9 @@ def test_a_matching_contract_orders_both_and_finishes_once(tmp_path: Path, monke
         assert {str(o.instrument_id) for o in engine.cache.orders()} >= {str(STOCK.id), str(FUT_ID)}
     finally:
         engine.dispose()
+
+
+def test_the_milestone_waits_until_it_is_approved_in_notion(tmp_path: Path) -> None:
+    spy = Spy()
+    assert go(tmp_path, spy, pots=Decisions()) == 3
+    assert spy.nodes == []
