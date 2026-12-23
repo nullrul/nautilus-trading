@@ -26,3 +26,6 @@ flowchart TD
 
 - The first catalog: where SPY history comes from. Proposal: IBKR historical bars with delayed data, downloaded by a separate read-only step on the Mac.
 - How many tries a pitch may come out of before it needs a stricter bar (proposal: report the count, no hard cap in the first version).
+
+## Idea skills (checked 23 Dec)
+Anthropic's `idea-generation` and `catalyst-calendar` skills (equity-research plugin, "Anthropic FSI", v0.1.2) are plain prompt files of 3 to 4 KB. The plugin ships no data connector, so they work from what the session can search or read; the catalyst skill itself says to verify dates against Bloomberg or FactSet, which we do not have. They are written to be asked questions, so a headless run must give every parameter up front. Their screens (value, growth, quality, short) need fundamentals we do not hold, so for now they only produce hypotheses. Each hypothesis must be turned into a price rule and tested like any other, with inputs dated on or before each test point. The plugin copy on disk carries no licence file; check the licence of the source repository before the skill text is copied into our tree. Until then the job calls the installed skill and copies nothing.

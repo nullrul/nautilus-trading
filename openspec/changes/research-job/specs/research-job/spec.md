@@ -38,6 +38,17 @@ For each winner the job SHALL write one pitch file with the sections of the pitc
 - **WHEN** a candidate wins on the held-out window
 - **THEN** one pitch file exists and nothing trades until the person sets Decision to Approved
 
+### Requirement: Idea skills only propose candidates
+The job MAY take candidate ideas from Anthropic's idea-generation and catalyst-calendar skills (equity-research plugin). An idea from a skill SHALL be written to the candidate list as a rule with fixed parameters, and SHALL then go through the same backtest, freeze, single scoring and rejection rules as any other candidate. A skill SHALL NOT run orders, write Notion, set a Decision or skip a check.
+
+#### Scenario: A skill idea loses
+- **WHEN** a skill proposes a candidate that does not beat flat and the baseline after cost stress
+- **THEN** it is recorded as tried and rejected with the reason, and no pitch file is written
+
+#### Scenario: No later information
+- **WHEN** a candidate uses an event date, a screen result or any figure from a skill
+- **THEN** the backtest SHALL use only values dated on or before each test point, and a candidate whose inputs cannot be dated is rejected
+
 ### Requirement: Runs only when started
 The research job SHALL run only when the command is started. No schedule SHALL be created without the person's yes.
 
