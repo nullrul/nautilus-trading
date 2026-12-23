@@ -36,3 +36,9 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 - [x] 6.1 Write the stock and dated futures order code against the fake connection, with reconciliation and the restart check. Verify the scenarios in `specs/broker-milestone/spec.md` with fakes
 - [ ] 6.2 Ask the user for a yes, then run the milestone on the paper account. Do not start this task without it
   - Driver ready, not yet run: `cd nautilus && uv run python -m nautilus_trading.pipeline.milestone_run`
+
+## 7. Approvals and the always-on service
+
+- [x] 7.1 Add the approval gate to `PotStrategy` with a swappable source, the Mac dialog with Touch ID or password, and a fake for tests. Verify the three scenarios in `specs/pot-risk-layer/spec.md`
+- [x] 7.2 Add the paper service, the pots run and `scripts/paper_service.sh on|off|status`. Verify the two service scenarios in `specs/paper-runtime/spec.md` with fakes
+- [ ] 7.3 Rul turns the service on and answers the first requests on the Mac
