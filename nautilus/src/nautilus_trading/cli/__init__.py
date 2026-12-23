@@ -6,6 +6,7 @@ from nautilus_trading.cli import strategies as strategies_mod
 from nautilus_trading.cli.backtest import backtest
 from nautilus_trading.cli.live import live
 from nautilus_trading.cli.paper_trade import paper_trade
+from nautilus_trading.cli.research import research_app
 
 app = typer.Typer(
     name="nt",
@@ -22,3 +23,4 @@ app.command(name="paper-trade")(paper_trade)
 # via `nt --help`. See `cli/live.py` for the contract.
 app.command(name="live")(live)
 app.command(name="strategies")(strategies_mod.strategies)
+app.add_typer(research_app, name="research")

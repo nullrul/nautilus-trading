@@ -32,7 +32,7 @@ A candidate that passes on the develop window SHALL be frozen and scored once on
 - **THEN** no pitch file is written and a second scoring of the same candidate is refused
 
 ### Requirement: Pitch files, never decisions
-For each winner the job SHALL write one pitch file with the sections of the pitch format: what it is, why, evidence after costs including the number tried, limits, and the manifest id. The job SHALL NOT set a Decision, write to Notion, or start a pot.
+For each winner the job SHALL write one pitch file in the strategy tear sheet format of Pot proposals (thesis, rules, risk limits, backtest after costs, when it fails), plus the manifest id and the number of candidates tried in the same run kept beside it in the file. The job SHALL NOT set a Decision, write to Notion, or start a pot.
 
 #### Scenario: A winner
 - **WHEN** a candidate wins on the held-out window
