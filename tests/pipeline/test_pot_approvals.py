@@ -132,3 +132,11 @@ def test_no_source_means_no_entry(tmp_path: Path) -> None:
     assert _sides(engine) == []
     assert "pot_not_approved" in _reasons(tmp_path)
     engine.dispose()
+
+
+def test_every_shipped_pot_is_gated_by_its_proposal(tmp_path: Path) -> None:
+    from nautilus_trading.pipeline import pots_run  # noqa: PLC0415
+
+    manifests = pots_run.pot_manifests(tmp_path)
+    assert {m.pot_id for m in manifests} == {"Base-001", "Trend-001"}
+    assert all(m.config["approval"] == "pot" for m in manifests)
