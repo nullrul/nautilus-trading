@@ -30,6 +30,9 @@ CANONICAL_ARGS: dict[str, object] = {
     "instrument_id": "BTCUSDT.BINANCE",
     "bar_type": "BTCUSDT.BINANCE-1-HOUR-LAST-EXTERNAL",
     "trade_size": "0.01",
+    # pot strategies (hold_one, ema_trend) also need their pot id and state folder
+    "pot_id": "Pot-001",
+    "state_dir": "/tmp/pot-001",
     # GridBotConfigBuilder
     "upper_price": "50000",
     "lower_price": "40000",

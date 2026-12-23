@@ -57,6 +57,8 @@ timesfm_grid = "strategies.crypto.timesfm_grid:STRATEGY_SPEC"
 rvs_swing = "strategies.crypto.rvs_swing:STRATEGY_SPEC"
 shock_guard = "strategies.crypto.shock_guard:STRATEGY_SPEC"
 reference_roundtrip = "strategies.futures.reference_roundtrip:STRATEGY_SPEC"
+hold_one = "strategies.futures.hold_one:STRATEGY_SPEC"
+ema_trend = "strategies.futures.ema_trend:STRATEGY_SPEC"
 kronos = "strategies.crypto.kronos:STRATEGY_SPEC"
 
 [build-system]

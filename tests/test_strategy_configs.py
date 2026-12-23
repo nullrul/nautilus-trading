@@ -264,4 +264,6 @@ def test_all_registered_strategies_resolvable():
         "shock_guard",
         "kronos",
         "reference_roundtrip",
+        "hold_one",
+        "ema_trend",
     }
