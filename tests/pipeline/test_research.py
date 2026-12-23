@@ -267,3 +267,15 @@ def test_prices_from_one_minute_bars_become_new_york_days(tmp_path: Path) -> Non
     (tmp_path / "bad.csv").write_text("a,b\n1,2\n")
     with pytest.raises(ValidationError, match="close column"):
         load_closes(tmp_path / "bad.csv")
+
+
+def test_timestamp_utc_column_and_newest_first_order(tmp_path: Path) -> None:
+    from nautilus_trading.pipeline.research import load_closes  # noqa: PLC0415
+
+    (tmp_path / "m.csv").write_text(
+        "timestamp_utc,open,high,low,close,volume\n"
+        "2026-01-06T15:00:00+00:00,1,1,1,12,5\n"
+        "2026-01-05T20:59:00+00:00,1,1,1,11,5\n"
+        "2026-01-05T15:00:00+00:00,1,1,1,10,5\n"
+    )
+    assert load_closes(tmp_path / "m.csv") == [("2026-01-05", 11.0), ("2026-01-06", 12.0)]
