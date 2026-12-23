@@ -386,7 +386,14 @@ def load_closes(path: Path) -> list[tuple[str, float]]:
     except (OSError, ValueError) as err:
         raise ValidationError(f"prices unreadable: {err}") from err
     frame.columns = [str(c).strip().lower() for c in frame.columns]
-    stamp = next((c for c in ("date", "timestamp", "datetime", "time") if c in frame.columns), None)
+    stamp = next(
+        (
+            c
+            for c in ("date", "timestamp", "timestamp_utc", "datetime", "time")
+            if c in frame.columns
+        ),
+        None,
+    )
     if stamp is None or "close" not in frame.columns:
         raise ValidationError("prices need a date (or timestamp) column and a close column")
     when = pd.to_datetime(frame[stamp], utc=True)
