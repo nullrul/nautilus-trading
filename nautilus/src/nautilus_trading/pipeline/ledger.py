@@ -28,7 +28,7 @@ class FillLedger:
         self._db = sqlite3.connect(path)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, instrument TEXT, "
-            "side TEXT, quantity REAL)"
+            "side TEXT, quantity REAL, limit_price REAL)"
         )
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS fills (order_id TEXT, fill_id TEXT, instrument TEXT, "
@@ -36,12 +36,48 @@ class FillLedger:
         )
         self._db.commit()
 
-    def record_order(self, order_id: str, instrument: str, side: str, quantity: float) -> None:
+    def record_order(  # noqa: PLR0913 - one argument per recorded field
+        self,
+        order_id: str,
+        instrument: str,
+        side: str,
+        quantity: float,
+        limit_price: float | None = None,
+    ) -> None:
         self._db.execute(
-            "INSERT OR IGNORE INTO orders VALUES (?, ?, ?, ?)",
-            (order_id, instrument, side, quantity),
+            "INSERT OR IGNORE INTO orders VALUES (?, ?, ?, ?, ?)",
+            (order_id, instrument, side, quantity, limit_price),
         )
         self._db.commit()
+
+    def mismatches(self) -> list[str]:
+        """Every way the fills disagree with the recorded orders; empty when they match.
+
+        Each order must be filled by exactly its quantity, on its instrument and side, and a fill
+        must not be worse than the order's limit price (when it has one).
+        """
+        problems = [f"fill for unknown order {oid}" for oid in self.unknown_fills()]
+        orders = self._db.execute(
+            "SELECT order_id, instrument, side, quantity, limit_price FROM orders"
+        ).fetchall()
+        all_fills = self.fills()
+        for order_id, instrument, side, quantity, limit in orders:
+            fills = [f for f in all_fills if f.order_id == order_id]
+            if not fills:
+                problems.append(f"order {order_id} has no fill")
+                continue
+            if any(f.instrument != instrument or f.side != side for f in fills):
+                problems.append(f"order {order_id}: a fill has another instrument or side")
+            filled = sum(f.quantity for f in fills)
+            if abs(filled - quantity) > 1e-9:
+                problems.append(f"order {order_id}: filled {filled} of {quantity}")
+            for f in fills:
+                if limit is None:
+                    continue
+                worse = f.price > limit if side == "BUY" else f.price < limit
+                if worse:
+                    problems.append(f"order {order_id}: fill price {f.price} is beyond {limit}")
+        return problems
 
     def record_fill(self, fill: FillRecord) -> bool:
         """Book a fill. Returns False, and changes nothing, if it was booked before."""
@@ -73,3 +109,22 @@ class FillLedger:
 def reconcile(ledger: FillLedger, reported: Iterable[FillRecord]) -> list[FillRecord]:
     """Book the reported fills the ledger lacks. Returns the newly booked ones."""
     return [fill for fill in reported if ledger.record_fill(fill)]
+
+
+def fills_from_orders(orders: Iterable[object]) -> list[FillRecord]:
+    """The fill records of Nautilus orders, read from their events (the venue's own report)."""
+    from nautilus_trader.model.events import OrderFilled  # noqa: PLC0415
+
+    return [
+        FillRecord(
+            order_id=str(event.client_order_id),
+            fill_id=str(event.trade_id),
+            instrument=str(event.instrument_id),
+            side=event.order_side.name,
+            quantity=float(event.last_qty),
+            price=float(event.last_px),
+        )
+        for order in orders
+        for event in order.events  # type: ignore[attr-defined]
+        if isinstance(event, OrderFilled)
+    ]

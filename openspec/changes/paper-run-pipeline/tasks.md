@@ -33,5 +33,5 @@ Write the test first in every task. Tests use fakes and never reach IB Gateway, 
 
 ## 6. Broker milestone (waits for the user's yes)
 
-- [ ] 6.1 Write the stock and dated futures order code against the fake connection, with reconciliation and the restart check. Verify the scenarios in `specs/broker-milestone/spec.md` with fakes
+- [x] 6.1 Write the stock and dated futures order code against the fake connection, with reconciliation and the restart check. Verify the scenarios in `specs/broker-milestone/spec.md` with fakes
 - [ ] 6.2 Ask the user for a yes, then run the milestone on the paper account. Do not start this task without it

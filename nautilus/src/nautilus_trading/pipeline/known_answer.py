@@ -16,14 +16,13 @@ from nautilus_trader.config import BacktestEngineConfig, LoggingConfig
 from nautilus_trader.model.currencies import USD
 from nautilus_trader.model.data import Bar, BarType
 from nautilus_trader.model.enums import AccountType, AssetClass, OmsType
-from nautilus_trader.model.events import OrderFilled
 from nautilus_trader.model.identifiers import InstrumentId, Symbol, Venue
 from nautilus_trader.model.instruments import FuturesContract
 from nautilus_trader.model.objects import Money, Price, Quantity
 from nautilus_trader.trading.strategy import Strategy
 
 from nautilus_trading.pipeline.costs import TickSlippageFillModel
-from nautilus_trading.pipeline.ledger import FillLedger, FillRecord
+from nautilus_trading.pipeline.ledger import FillLedger, FillRecord, fills_from_orders
 from nautilus_trading.pipeline.manifest import Manifest, write_manifest
 
 VENUE = Venue("SIM")
@@ -99,19 +98,7 @@ def run_round_trip(
     engine.run()
     try:
         fills = sorted(engine.cache.orders(), key=lambda o: o.ts_init)
-        records = tuple(
-            FillRecord(
-                order_id=str(event.client_order_id),
-                fill_id=str(event.trade_id),
-                instrument=str(event.instrument_id),
-                side=event.order_side.name,
-                quantity=float(event.last_qty),
-                price=float(event.last_px),
-            )
-            for order in fills
-            for event in order.events
-            if isinstance(event, OrderFilled)
-        )
+        records = tuple(fills_from_orders(fills))
         position = engine.cache.positions()[0]
         account = engine.portfolio.account(VENUE)
         return RoundTripResult(
