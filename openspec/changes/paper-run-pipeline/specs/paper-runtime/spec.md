@@ -31,6 +31,17 @@ The IBKR node config SHALL be buildable and testable without IB Gateway. Tests S
 - **WHEN** the config is built in a test
 - **THEN** it holds IBKR data and execution clients and the manifest's strategy, and nothing has connected
 
+### Requirement: A baseline and one other strategy run side by side
+The initial goal is a baseline pot and one other strategy pot, both trading on the paper account at the same time. The runtime SHALL load one manifest per pot into one node. Each pot SHALL have its own strategy id, its own start money and its own risk layer, and one pot's refused order or pause SHALL NOT stop the other. A manifest that fails its check SHALL stop the start for both.
+
+#### Scenario: Two pots, one node
+- **WHEN** the runtime starts with a baseline manifest and a second manifest
+- **THEN** the node config holds both strategies with different strategy ids, and positions and audit rows are kept per pot
+
+#### Scenario: One manifest fails
+- **WHEN** the second manifest differs from what is running
+- **THEN** the runtime exits naming the field and neither pot starts
+
 ### Requirement: One Nautilus version
 Every repo SHALL pin the same Nautilus version, 1.231.0, with the `ib` extra. A test SHALL fail if the installed version differs.
 

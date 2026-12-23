@@ -7,6 +7,7 @@ This runs inside Nautilus's own backtest engine; there is no second simulator.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import pandas as pd  # type: ignore[import-untyped]
 from nautilus_trader.backtest.engine import BacktestEngine
@@ -15,12 +16,15 @@ from nautilus_trader.config import BacktestEngineConfig, LoggingConfig
 from nautilus_trader.model.currencies import USD
 from nautilus_trader.model.data import Bar, BarType
 from nautilus_trader.model.enums import AccountType, AssetClass, OmsType
+from nautilus_trader.model.events import OrderFilled
 from nautilus_trader.model.identifiers import InstrumentId, Symbol, Venue
 from nautilus_trader.model.instruments import FuturesContract
 from nautilus_trader.model.objects import Money, Price, Quantity
 from nautilus_trader.trading.strategy import Strategy
 
 from nautilus_trading.pipeline.costs import TickSlippageFillModel
+from nautilus_trading.pipeline.ledger import FillLedger, FillRecord
+from nautilus_trading.pipeline.manifest import Manifest, write_manifest
 
 VENUE = Venue("SIM")
 INSTRUMENT_ID = InstrumentId(Symbol("TSTH7"), VENUE)
@@ -33,6 +37,7 @@ _HOUR_NS = 3_600_000_000_000
 class RoundTripResult:
     net_pnl: float
     fill_prices: tuple[float, ...]
+    fills: tuple[FillRecord, ...]
     final_balance: float
     multiplier: int
     tick: float
@@ -94,11 +99,25 @@ def run_round_trip(
     engine.run()
     try:
         fills = sorted(engine.cache.orders(), key=lambda o: o.ts_init)
+        records = tuple(
+            FillRecord(
+                order_id=str(event.client_order_id),
+                fill_id=str(event.trade_id),
+                instrument=str(event.instrument_id),
+                side=event.order_side.name,
+                quantity=float(event.last_qty),
+                price=float(event.last_px),
+            )
+            for order in fills
+            for event in order.events
+            if isinstance(event, OrderFilled)
+        )
         position = engine.cache.positions()[0]
         account = engine.portfolio.account(VENUE)
         return RoundTripResult(
             net_pnl=position.realized_pnl.as_double(),
             fill_prices=tuple(float(o.avg_px) for o in fills),
+            fills=records,
             final_balance=account.balance_total(USD).as_double(),
             multiplier=int(contract.multiplier),
             tick=float(contract.price_increment),
@@ -119,3 +138,16 @@ def _reference_strategy() -> Strategy:
             instrument_id=INSTRUMENT_ID, bar_type=BAR_TYPE, trade_size=1, entry_bar=1, exit_bar=3
         )
     )
+
+
+def write_validated_run(directory: Path, result: RoundTripResult, manifest: Manifest) -> None:
+    """Write the manifest and, beside it, the fill log of the backtest that passed."""
+    directory.mkdir(parents=True, exist_ok=True)
+    write_manifest(manifest, directory / "manifest.yaml")
+    ledger = FillLedger(directory / "fills.sqlite")
+    try:
+        for fill in result.fills:
+            ledger.record_order(fill.order_id, fill.instrument, fill.side, fill.quantity)
+            ledger.record_fill(fill)
+    finally:
+        ledger.close()
