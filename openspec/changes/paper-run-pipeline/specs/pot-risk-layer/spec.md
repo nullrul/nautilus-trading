@@ -54,3 +54,22 @@ Pots run in hedging mode, so a strategy SHALL exit with `close_all_positions` or
 #### Scenario: Plain opposite order
 - **WHEN** a pot sells 10 after buying 10 with a plain order
 - **THEN** it holds a long and a short, and a close call leaves it flat
+
+### Requirement: A person's yes before an entry order
+When a pot has `approval` set, an entry order SHALL wait for a person's yes and be sent only after it. No answer, a refusal or no way to ask SHALL mean no order. No Claude session SHALL answer a request.
+
+#### Scenario: A yes
+- **WHEN** the person approves an entry order through the system's own authentication prompt
+- **THEN** the order is sent, after the limits are checked again, and the request and outcome are in the audit log
+
+#### Scenario: No yes
+- **WHEN** the request is refused, expires, or no approval source is installed
+- **THEN** no order is sent and the audit log says why
+
+#### Scenario: Closing a position
+- **WHEN** a pot closes its position
+- **THEN** no request is made
+
+#### Scenario: Two orders at once
+- **WHEN** a pot submits two entry orders together
+- **THEN** the person is asked about them one at a time, in order

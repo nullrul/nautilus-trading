@@ -11,10 +11,11 @@ from __future__ import annotations
 import logging
 import signal
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Protocol
 
+from nautilus_trader.adapters.interactive_brokers.common import IBContract
 from nautilus_trader.adapters.interactive_brokers.config import (
     InteractiveBrokersDataClientConfig,
     InteractiveBrokersExecClientConfig,
@@ -64,8 +65,15 @@ def build_ibkr_node_config(
     host: str = "127.0.0.1",
     port: int = 4002,
     log_level: str = "INFO",
+    market_data_type: object | None = None,
+    load_contracts: frozenset[IBContract] | None = None,
+    client_id: int | None = None,
 ) -> TradingNodeConfig:
-    """The node config for the manifests' strategies on IBKR, one pot each. Nothing connects."""
+    """The node config for the manifests' strategies on IBKR, one pot each. Nothing connects.
+
+    ``market_data_type`` (e.g. delayed), ``load_contracts`` and ``client_id`` are passed to the
+    IB clients when given.
+    """
     pots = [manifests] if isinstance(manifests, Manifest) else list(manifests)
     ids = [m.pot_id for m in pots]
     if not pots or len(set(ids)) != len(ids):
@@ -83,18 +91,34 @@ def build_ibkr_node_config(
                 config=dict(manifest.config),
             )
         )
-    provider = InteractiveBrokersInstrumentProviderConfig()
+    provider = (
+        InteractiveBrokersInstrumentProviderConfig(load_contracts=load_contracts)
+        if load_contracts
+        else InteractiveBrokersInstrumentProviderConfig()
+    )
+    data_extra: dict[str, object] = {}
+    if market_data_type is not None:
+        data_extra["market_data_type"] = market_data_type
+    ids_extra: dict[str, object] = {} if client_id is None else {"ibg_client_id": client_id}
     return TradingNodeConfig(
         trader_id="PAPER-" + "-".join(ids).replace("_", "-"),
         logging=LoggingConfig(log_level=log_level),
         data_clients={
             IBKR: InteractiveBrokersDataClientConfig(
-                ibg_host=host, ibg_port=port, instrument_provider=provider
+                ibg_host=host,
+                ibg_port=port,
+                instrument_provider=provider,
+                **data_extra,  # type: ignore[arg-type]
+                **ids_extra,  # type: ignore[arg-type]
             )
         },
         exec_clients={
             IBKR: InteractiveBrokersExecClientConfig(
-                ibg_host=host, ibg_port=port, account_id=account_id, instrument_provider=provider
+                ibg_host=host,
+                ibg_port=port,
+                account_id=account_id,
+                instrument_provider=provider,
+                **ids_extra,  # type: ignore[arg-type]
             )
         },
         strategies=strategies,
@@ -138,7 +162,9 @@ class PaperRuntime:
         run_node: Callable[[TradingNodeConfig], None] = run_ibkr_node,
         code_commit: str | None = None,
         nautilus_version: str | None = None,
+        node_options: Mapping[str, object] | None = None,
     ) -> None:
+        self._node_options = dict(node_options or {})
         paths = [manifest_path] if isinstance(manifest_path, Path) else list(manifest_path)
         instruments = (
             [instrument_id] * len(paths) if isinstance(instrument_id, str) else list(instrument_id)
@@ -176,5 +202,10 @@ class PaperRuntime:
         log.info("connected to a paper account on port %s", gateway.port)
         gateway.close()  # the probe is done; the node opens its own connection
         self._run_node(
-            build_ibkr_node_config(manifests, account_id=self._account_id, port=gateway.port)
+            build_ibkr_node_config(
+                manifests,
+                account_id=self._account_id,
+                port=gateway.port,
+                **self._node_options,  # type: ignore[arg-type]
+            )
         )

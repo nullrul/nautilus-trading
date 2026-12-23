@@ -11,12 +11,20 @@ pot is a file under ``paused/``, and the audit log is ``audit.sqlite``.
 from __future__ import annotations
 
 import sqlite3
+from concurrent.futures import Future, ThreadPoolExecutor
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
 from nautilus_trader.config import StrategyConfig
 from nautilus_trader.model.enums import PriceType
 from nautilus_trader.trading.strategy import Strategy
+
+from nautilus_trading.pipeline.approvals import ApprovalRequest, Verdict, get_source
+
+# one worker: requests reach the person one at a time, in order
+_POOL = ThreadPoolExecutor(max_workers=1, thread_name_prefix="approval")
+MAX_PENDING_APPROVALS = 3
 
 
 class PotStrategyConfig(StrategyConfig, frozen=True):
@@ -28,6 +36,8 @@ class PotStrategyConfig(StrategyConfig, frozen=True):
     daily_loss_limit: float | None = None  # money lost in one trading day
     drawdown_stop_pct: float | None = None  # percent of start money lost since the pot began
     max_position_notional: float | None = None  # open notional after the order
+    approval: str | None = None  # "per_trade" or "per_day": a person says yes first; None: no gate
+    approval_timeout_s: int = 120  # no answer by then means no trade
 
 
 def set_kill_switch(state_dir: str | Path, *, on: bool) -> None:
@@ -76,6 +86,10 @@ class PotStrategy(Strategy):
         self._day: Any = None
         self._day_start_equity = config.start_money
         self._day_halted = False
+        self._pending: list[
+            tuple[Any, Future[Verdict], tuple[Any, Any, Any]]
+        ] = []  # awaiting a yes
+        self._approved_day: Any = None  # per_day: the date a person approved this pot's entries
 
     def pot_equity(self) -> float:
         """Start money plus this pot's own realized and unrealized P&L, never the whole account."""
@@ -151,6 +165,65 @@ class PotStrategy(Strategy):
         params: Any = None,  # noqa: ANN401
     ) -> None:
         reason = self._refusal(order)
+        if reason == "" and self._needs_approval(order):
+            reason = self._request_approval(order, position_id, client_id, params)
+            if reason == "":
+                return  # the order waits for a person; it is sent only after a yes
         self._audit(order, reason)
         if reason == "":
             super().submit_order(order, position_id, client_id, params)
+
+    # approvals -------------------------------------------------------------------------------
+
+    def _needs_approval(self, order: Any) -> bool:  # noqa: ANN401
+        cfg: PotStrategyConfig = self.config
+        if cfg.approval is None or order.is_reduce_only:  # closing a position needs no yes
+            return False
+        return not (cfg.approval == "per_day" and self._approved_day == self.clock.utc_now().date())
+
+    def _request_approval(
+        self,
+        order: Any,  # noqa: ANN401
+        position_id: Any,  # noqa: ANN401
+        client_id: Any,  # noqa: ANN401
+        params: Any,  # noqa: ANN401
+    ) -> str:
+        """Start asking a person. Returns "" when the order now waits, else the refusal reason."""
+        cfg: PotStrategyConfig = self.config
+        source = get_source()
+        if source is None:
+            return "no_approval_source"  # fail closed: no way to ask means no trade
+        if len(self._pending) >= MAX_PENDING_APPROVALS:
+            return "approval_pending"
+        request = ApprovalRequest(
+            cfg.pot_id, str(order.instrument_id), order.side.name, float(order.quantity)
+        )
+        future: Future[Verdict] = _POOL.submit(source.ask, request, float(cfg.approval_timeout_s))
+        self._pending.append((order, future, (position_id, client_id, params)))
+        self._audit(order, "approval_requested")
+        if len(self._pending) == 1:
+            self.clock.set_timer(
+                f"approval-{cfg.pot_id}", timedelta(seconds=1), callback=self._poll_approval
+            )
+        return ""
+
+    def _poll_approval(self, _event: Any) -> None:  # noqa: ANN401
+        # answers are taken in the order they were asked
+        while self._pending and self._pending[0][1].done():
+            order, future, (position_id, client_id, params) = self._pending.pop(0)
+            try:
+                verdict = future.result()
+            except Exception:  # noqa: BLE001 - any failure to ask is a no
+                verdict = Verdict.REJECTED
+            if verdict is not Verdict.APPROVED:
+                self._audit(order, f"approval_{verdict.value}")
+                continue
+            if self.config.approval == "per_day":
+                self._approved_day = self.clock.utc_now().date()
+            reason = self._refusal(order)  # the limits are checked again after the wait
+            self._audit(order, reason)
+            if reason == "":
+                super().submit_order(order, position_id, client_id, params)
+        name = f"approval-{self.config.pot_id}"
+        if not self._pending and name in self.clock.timer_names:
+            self.clock.cancel_timer(name)

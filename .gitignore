@@ -89,3 +89,7 @@ apm_modules/
 
 # Paper milestone driver state (task 6.2)
 nautilus/.milestone-state/
+
+# Paper service and pots state
+nautilus/.service-state/
+nautilus/.pots-state/

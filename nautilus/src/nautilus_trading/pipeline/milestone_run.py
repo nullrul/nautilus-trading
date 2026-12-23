@@ -49,6 +49,7 @@ from nautilus_trader.model.data import BarType
 from nautilus_trader.model.events import OrderFilled, PositionClosed
 from nautilus_trader.model.identifiers import InstrumentId
 
+from nautilus_trading.pipeline.approvals import ApprovalSource, MacApproval, set_source
 from nautilus_trading.pipeline.milestone import (
     ContractMismatch,
     ContractTerms,
@@ -288,6 +289,7 @@ def run(
     run_node: Callable[[TradingNodeConfig, LiveMilestone], None] = run_milestone_node,
     now: Callable[[], datetime] = lambda: datetime.now(UTC),
     state_dir: Path = STATE_DIR,
+    source: ApprovalSource | None = None,
 ) -> int:
     """The checks, then the node. Returns the exit code; every refusal is before any order."""
     env = os.environ if env is None else env
@@ -307,6 +309,7 @@ def run(
     if not us_stock_open(now()):
         print("refused: the US stock market is closed, nothing was ordered")  # noqa: T201
         return 3
+    set_source(source or MacApproval())
     strategy = LiveMilestone(
         MilestoneConfig(
             pot_id="Mile-001",
@@ -317,6 +320,7 @@ def run(
             future_bar_type=FUTURE_BAR,
             stock_size=Decimal(1),
             future_size=Decimal(1),
+            approval="per_trade",  # a person says yes before each of the two orders
         ),
         today=str(now().date()),
         report=_report,
