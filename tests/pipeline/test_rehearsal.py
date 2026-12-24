@@ -11,11 +11,13 @@ import pandas as pd
 import pytest
 from nautilus_trader.backtest.engine import BacktestEngine
 from nautilus_trader.config import BacktestEngineConfig, LoggingConfig
+from nautilus_trader.core.uuid import UUID4
 from nautilus_trader.model.currencies import USD
 from nautilus_trader.model.data import Bar, BarType
-from nautilus_trader.model.enums import AccountType, OmsType
-from nautilus_trader.model.identifiers import Venue
+from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
+from nautilus_trader.model.identifiers import ClientOrderId, StrategyId, TraderId, Venue
 from nautilus_trader.model.objects import Money, Price, Quantity
+from nautilus_trader.model.orders import MarketOrder
 from nautilus_trader.test_kit.providers import TestInstrumentProvider
 
 from nautilus_trading.pipeline import rehearsal as rh
@@ -173,3 +175,38 @@ def test_bars_built_from_ticks_are_counted_apart_from_ib_bars(tmp_path: Path) ->
     bar = Bar(rh.STOCK_TICK_BAR, px, px, px, px, Quantity.from_int(100), 1, 1)
     strategy.on_bar(bar)
     assert strategy._bars == {str(rh.STOCK_TICK_BAR): 1}
+
+
+def _order(strategy_id: str) -> MarketOrder:
+    return MarketOrder(
+        trader_id=TraderId("TESTER-000"),
+        strategy_id=StrategyId(strategy_id),
+        instrument_id=STOCK_ID,
+        client_order_id=ClientOrderId(f"O-{strategy_id}"),
+        order_side=OrderSide.BUY,
+        quantity=Quantity.from_int(5),
+        init_id=UUID4(),
+        ts_init=0,
+    )
+
+
+def test_an_outside_order_already_on_the_account_is_not_ours(tmp_path: Path) -> None:
+    strategy = _strategy(tmp_path)
+    engine = _engine_with_spy_only(strategy)
+    engine.cache.add_order(_order("EXTERNAL"))
+    engine.run()
+    try:
+        assert strategy.findings.checks["no orders"].startswith("ok; 1 outside order")
+    finally:
+        engine.dispose()
+
+
+def test_an_order_made_by_this_program_still_fails_the_check(tmp_path: Path) -> None:
+    strategy = _strategy(tmp_path)
+    engine = _engine_with_spy_only(strategy)
+    engine.cache.add_order(_order("Rehearsal-000"))
+    engine.run()
+    try:
+        assert strategy.findings.checks["no orders"] == "FAILED: 1 order(s) made by this program"
+    finally:
+        engine.dispose()

@@ -45,6 +45,7 @@ STATE_DIR = Path(__file__).resolve().parents[3] / ".rehearsal-state"
 PROBE_CLIENT_ID = 92  # not the service's probe (91) or node (11) ids
 NODE_CLIENT_ID = 93
 WAIT_S = 150
+EXTERNAL = "EXTERNAL"  # the strategy id Nautilus gives orders it finds already on the account
 # The same bars, built by Nautilus from the delayed ticks, in case IB's own bar stream is closed
 # to a paper account (IB warning 2188). The rehearsal tries both, so one run shows which works.
 STOCK_TICK_BAR = BarType.from_str(f"{STOCK_ID}-1-MINUTE-LAST-INTERNAL")
@@ -149,10 +150,15 @@ class RehearsalStrategy(PotStrategy):
                         self.findings.failed(name, f"none in {self.config.wait_s} seconds")
             else:
                 self.findings.passed("bars", "skipped: the US market is closed")
-            if self.cache.orders():
-                self.findings.failed("no orders", "the cache holds an order")
+            # On start Nautilus books any position or order that already sits on the account as an
+            # order of its own "EXTERNAL" strategy. Those are not ours; any other order is.
+            ours = [o for o in self.cache.orders() if o.strategy_id.value != EXTERNAL]
+            outside = len(self.cache.orders()) - len(ours)
+            if ours:
+                self.findings.failed("no orders", f"{len(ours)} order(s) made by this program")
             else:
-                self.findings.passed("no orders")
+                note = f"; {outside} outside order(s) already on the account, not ours"
+                self.findings.passed("no orders", "ok" + (note if outside else ""))
             self.exit_code = 0 if self.findings.ok else 1
             self.report(self)
         finally:
