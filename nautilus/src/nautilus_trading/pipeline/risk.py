@@ -79,7 +79,7 @@ class PotStrategy(Strategy):
         super().__init__(config)
         state = Path(config.state_dir)
         state.mkdir(parents=True, exist_ok=True)
-        self._db = sqlite3.connect(state / "audit.sqlite")
+        self._db = sqlite3.connect(state / "audit.sqlite", check_same_thread=False)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS audit"
             "(ts TEXT, pot TEXT, side TEXT, qty INT, accepted INT, reason TEXT)"

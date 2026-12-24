@@ -58,6 +58,25 @@ def check_paper(port: int, account_id: str) -> None:
         raise NotPaperError("the account is not a paper account")
 
 
+def provider_config(
+    load_contracts: frozenset[IBContract] | None = None,
+) -> InteractiveBrokersInstrumentProviderConfig:
+    """The instrument provider config, with stocks named ``SYMBOL.SMART`` as the pots expect.
+
+    Left alone, Nautilus names SPY after its primary exchange (``SPY.ARCX``), so a bar
+    subscription for ``SPY.SMART`` fails with "instrument not found". Each SMART-routed stock
+    is therefore mapped to the venue SMART. Futures keep their exchange (``MESH7.CME``).
+    """
+    if not load_contracts:
+        return InteractiveBrokersInstrumentProviderConfig()
+    smart = {
+        c.symbol: "SMART" for c in load_contracts if c.secType == "STK" and c.exchange == "SMART"
+    }
+    return InteractiveBrokersInstrumentProviderConfig(
+        load_contracts=load_contracts, symbol_to_mic_venue=smart
+    )
+
+
 def build_ibkr_node_config(
     manifests: Manifest | Sequence[Manifest],
     *,
@@ -91,11 +110,7 @@ def build_ibkr_node_config(
                 config=dict(manifest.config),
             )
         )
-    provider = (
-        InteractiveBrokersInstrumentProviderConfig(load_contracts=load_contracts)
-        if load_contracts
-        else InteractiveBrokersInstrumentProviderConfig()
-    )
+    provider = provider_config(load_contracts)
     data_extra: dict[str, object] = {}
     if market_data_type is not None:
         data_extra["market_data_type"] = market_data_type
