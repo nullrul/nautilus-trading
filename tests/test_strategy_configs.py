@@ -266,4 +266,5 @@ def test_all_registered_strategies_resolvable():
         "reference_roundtrip",
         "hold_one",
         "ema_trend",
+        "rsi_revert",
     }

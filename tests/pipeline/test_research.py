@@ -279,3 +279,23 @@ def test_timestamp_utc_column_and_newest_first_order(tmp_path: Path) -> None:
         "2026-01-05T15:00:00+00:00,1,1,1,10,5\n"
     )
     assert load_closes(tmp_path / "m.csv") == [("2026-01-05", 11.0), ("2026-01-06", 12.0)]
+
+
+def test_rsi_revert_trades_dips_and_closes_every_position(tmp_path: Path) -> None:
+    from nautilus_trading.pipeline.research import Costs, run_candidate  # noqa: PLC0415
+
+    # a saw-tooth of sharp dips and recoveries: the rule must buy and sell more than once
+    legs = [(5, 100.0, 94.0), (5, 94.0, 101.0)] * 6
+    closes = _path([(8, 100.0, 100.5), *legs])
+    cand = Candidate("rsi", "rsi_revert", {"rsi_period": 3, "buy_below": 0.2, "sell_above": 0.7})
+    result = run_candidate(cand, closes, Costs(fee_per_fill=0.01, slippage_ticks=0), tmp_path)
+    assert result.round_trips >= 3
+    assert result.fills == 2 * result.round_trips  # every buy has its sell
+
+
+def test_rsi_revert_refuses_inverted_thresholds(tmp_path: Path) -> None:
+    from nautilus_trading.pipeline.research import Costs, run_candidate  # noqa: PLC0415
+
+    cand = Candidate("bad", "rsi_revert", {"buy_below": 0.7, "sell_above": 0.3})
+    with pytest.raises(ValueError, match="buy_below"):
+        run_candidate(cand, _path([(10, 100.0, 101.0)]), Costs(), tmp_path)
