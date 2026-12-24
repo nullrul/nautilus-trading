@@ -25,7 +25,7 @@ class FillRecord:
 
 class FillLedger:
     def __init__(self, path: Path) -> None:
-        self._db = sqlite3.connect(path)
+        self._db = sqlite3.connect(path, check_same_thread=False)
         self._db.execute(
             "CREATE TABLE IF NOT EXISTS orders (order_id TEXT PRIMARY KEY, instrument TEXT, "
             "side TEXT, quantity REAL, limit_price REAL)"

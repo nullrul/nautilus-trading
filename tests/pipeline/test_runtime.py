@@ -212,3 +212,46 @@ def test_two_pots_cannot_share_a_pot_id(tmp_path: Path) -> None:
             code_commit=NOW["code_commit"],
             nautilus_version=NOW["nautilus_version"],
         ).start()
+
+
+def test_smart_stocks_are_named_symbol_dot_smart() -> None:
+    """Left alone Nautilus names SPY after its primary exchange; the pots subscribe to SPY.SMART."""
+    from types import SimpleNamespace  # noqa: PLC0415
+
+    from nautilus_trader.adapters.interactive_brokers.common import IBContract  # noqa: PLC0415
+    from nautilus_trader.adapters.interactive_brokers.providers import (  # noqa: PLC0415
+        InteractiveBrokersInstrumentProvider as Provider,
+    )
+
+    from nautilus_trading.pipeline.runtime import provider_config  # noqa: PLC0415
+
+    spy = IBContract(secType="STK", symbol="SPY", exchange="SMART", currency="USD")
+    mes = IBContract(secType="FUT", symbol="MES", exchange="CME", currency="USD")
+    config = provider_config(frozenset({spy, mes}))
+    assert dict(config.symbol_to_mic_venue) == {"SPY": "SMART"}  # the future keeps its exchange
+    stub = SimpleNamespace(_symbol_to_mic_venue=dict(config.symbol_to_mic_venue))
+    stub._resolve_symbol_specific_venue = lambda c: Provider._resolve_symbol_specific_venue(stub, c)
+    assert Provider.determine_venue_from_contract(stub, spy) == "SMART"  # type: ignore[arg-type]
+    assert not provider_config(None).symbol_to_mic_venue
+
+
+def test_ledger_and_audit_work_from_a_timer_thread(tmp_path: Path) -> None:
+    """The node's timers run on another thread than the one that opened the databases."""
+    import threading  # noqa: PLC0415
+
+    from nautilus_trading.pipeline.ledger import FillLedger  # noqa: PLC0415
+
+    ledger = FillLedger(tmp_path / "fills.sqlite")
+    errors: list[BaseException] = []
+
+    def use() -> None:
+        try:
+            ledger.record_order("o1", "SPY.SMART", "BUY", 1.0)
+        except BaseException as err:  # noqa: BLE001 - the test reports whatever happened
+            errors.append(err)
+
+    thread = threading.Thread(target=use)
+    thread.start()
+    thread.join()
+    ledger.close()
+    assert errors == []

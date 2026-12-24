@@ -42,7 +42,6 @@ from nautilus_trader.adapters.interactive_brokers.common import IBContract
 from nautilus_trader.adapters.interactive_brokers.config import (
     InteractiveBrokersDataClientConfig,
     InteractiveBrokersExecClientConfig,
-    InteractiveBrokersInstrumentProviderConfig,
 )
 from nautilus_trader.config import LoggingConfig, TradingNodeConfig
 from nautilus_trader.model.data import BarType
@@ -61,7 +60,13 @@ from nautilus_trading.pipeline.pot_approvals import (
     load_notion_approvals,
     set_pot_source,
 )
-from nautilus_trading.pipeline.runtime import IBKR, Gateway, NotPaperError, check_paper
+from nautilus_trading.pipeline.runtime import (
+    IBKR,
+    Gateway,
+    NotPaperError,
+    check_paper,
+    provider_config,
+)
 from nautilus_trading.pipeline.us_market import session_open
 
 log = logging.getLogger(__name__)
@@ -172,8 +177,8 @@ def build_milestone_node_config(
     account_id: str, *, host: str = HOST, port: int = PORT, state_dir: Path = STATE_DIR
 ) -> TradingNodeConfig:
     """Node config: delayed data, SPY and the March 2027 MES loaded. Nothing connects."""
-    provider = InteractiveBrokersInstrumentProviderConfig(
-        load_contracts=frozenset(
+    provider = provider_config(
+        frozenset(
             {
                 IBContract(secType="STK", symbol="SPY", exchange="SMART", currency="USD"),
                 IBContract(
