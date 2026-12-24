@@ -12,7 +12,7 @@ import pytest
 from nautilus_trader.backtest.engine import BacktestEngine
 from nautilus_trader.config import BacktestEngineConfig, LoggingConfig
 from nautilus_trader.model.currencies import USD
-from nautilus_trader.model.data import Bar
+from nautilus_trader.model.data import Bar, BarType
 from nautilus_trader.model.enums import AccountType, OmsType
 from nautilus_trader.model.identifiers import Venue
 from nautilus_trader.model.objects import Money, Price, Quantity
@@ -41,7 +41,9 @@ class FakeGateway:
         pass
 
 
-def _engine_with_spy_only(strategy: rh.RehearsalStrategy) -> BacktestEngine:
+def _engine_with_spy_only(
+    strategy: rh.RehearsalStrategy, bar_type: BarType = STOCK_BAR
+) -> BacktestEngine:
     engine = BacktestEngine(BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True)))
     engine.add_venue(
         venue=Venue("SMART"),
@@ -58,7 +60,7 @@ def _engine_with_spy_only(strategy: rh.RehearsalStrategy) -> BacktestEngine:
     for i in range(4):
         ts = t0 + i * MINUTE_NS
         px = Price.from_str("500.00")
-        bars.append(Bar(STOCK_BAR, px, px, px, px, Quantity.from_int(100), ts, ts))
+        bars.append(Bar(bar_type, px, px, px, px, Quantity.from_int(100), ts, ts))
     engine.add_data(bars)
     engine.add_strategy(strategy)
     return engine
@@ -80,7 +82,7 @@ def test_reports_what_is_missing_and_never_orders(tmp_path: Path) -> None:
         assert checks["SPY loaded"] == "SPY.SMART"
         assert checks["MES loaded"].startswith("FAILED")  # only SPY exists in this engine
         assert checks["files written from a timer"] == "ok"
-        assert checks["SPY bars"] == "4 received" or checks["SPY bars"].endswith("received")
+        assert checks["SPY bars"] == "3 from IB bars, 0 built from ticks"
         assert checks["MES bars"].startswith("FAILED")
         assert checks["no orders"] == "ok"
         assert strategy.exit_code == 1
@@ -163,3 +165,11 @@ def test_the_report_is_saved_and_a_crash_is_readable(tmp_path: Path) -> None:
     rh._print_report(strategy)
     saved = (tmp_path / "last-report.txt").read_text()
     assert "SPY loaded: SPY.SMART" in saved and "rehearsal passed" in saved
+
+
+def test_bars_built_from_ticks_are_counted_apart_from_ib_bars(tmp_path: Path) -> None:
+    strategy = _strategy(tmp_path)
+    px = Price.from_str("500.00")
+    bar = Bar(rh.STOCK_TICK_BAR, px, px, px, px, Quantity.from_int(100), 1, 1)
+    strategy.on_bar(bar)
+    assert strategy._bars == {str(rh.STOCK_TICK_BAR): 1}
