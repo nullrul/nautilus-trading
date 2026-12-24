@@ -173,8 +173,14 @@ class LiveMilestone(MilestoneStrategy):
             self.stop_node()
 
 
-def build_milestone_node_config(
-    account_id: str, *, host: str = HOST, port: int = PORT, state_dir: Path = STATE_DIR
+def build_milestone_node_config(  # noqa: PLR0913 - the rehearsal reuses this with its own ids
+    account_id: str,
+    *,
+    host: str = HOST,
+    port: int = PORT,
+    state_dir: Path = STATE_DIR,
+    client_id: int = NODE_CLIENT_ID,
+    trader_id: str = "PAPER-Mile-001",
 ) -> TradingNodeConfig:
     """Node config: delayed data, SPY and the March 2027 MES loaded. Nothing connects."""
     provider = provider_config(
@@ -194,14 +200,14 @@ def build_milestone_node_config(
     )
     state_dir.mkdir(parents=True, exist_ok=True)
     return TradingNodeConfig(
-        trader_id="PAPER-Mile-001",
+        trader_id=trader_id,
         # WARNING keeps the account number, which Nautilus logs at INFO, out of the output.
         logging=LoggingConfig(log_level="WARNING"),
         data_clients={
             IBKR: InteractiveBrokersDataClientConfig(
                 ibg_host=host,
                 ibg_port=port,
-                ibg_client_id=NODE_CLIENT_ID,
+                ibg_client_id=client_id,
                 market_data_type=MarketDataTypeEnum.DELAYED,
                 instrument_provider=provider,
             )
@@ -210,7 +216,7 @@ def build_milestone_node_config(
             IBKR: InteractiveBrokersExecClientConfig(
                 ibg_host=host,
                 ibg_port=port,
-                ibg_client_id=NODE_CLIENT_ID,
+                ibg_client_id=client_id,
                 account_id=account_id,
                 instrument_provider=provider,
             )
@@ -243,14 +249,20 @@ def run_milestone_node(
 class IbGateway(EWrapper, EClient):  # pragma: no cover - needs IB Gateway
     """A short-lived read-only connection that learns the account id and nothing else."""
 
-    def __init__(self, host: str = HOST, port: int = PORT, timeout: float = 10.0) -> None:
+    def __init__(
+        self,
+        host: str = HOST,
+        port: int = PORT,
+        timeout: float = 10.0,
+        client_id: int = PROBE_CLIENT_ID,
+    ) -> None:
         EWrapper.__init__(self)
         EClient.__init__(self, self)
         self.port = port
         self._timeout = timeout
         self._accounts: list[str] = []
         self._ready = threading.Event()
-        self.connect(host, port, PROBE_CLIENT_ID)
+        self.connect(host, port, client_id)
         threading.Thread(target=self.run, daemon=True).start()
 
     def managedAccounts(self, accountsList: str) -> None:  # noqa: N803 - ibapi name

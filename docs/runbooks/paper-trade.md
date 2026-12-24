@@ -184,3 +184,13 @@ Each entry: **Symptom → Cause → Fix**.
 - **Smoke suite:** `tests/paper_trade/test_smoke_paper.py`
 - **Related doc:** root `CLAUDE.md` → *Paper trading* and *Live Trading
   (Binance)* sections.
+
+## 8. No-orders rehearsal against IB Gateway
+
+`make rehearse` runs the real service path against IB Gateway without placing an order: it
+connects on the paper port, checks the account is paper, loads SPY and the March 2027 MES,
+subscribes to the same bars, writes to the fill ledger and audit file from a node timer, and, while
+the US market is open, waits for a bar for each (about 2.5 minutes). It uses its own client ids and
+state folder, so it can run while the service waits. Exit 0 = everything passed, 3 = passed but the
+market was closed so bars were not checked, 1 = a check failed, 2 = not a paper account. Run it
+before the first open after any change to the runtime or the milestone.
