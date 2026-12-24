@@ -59,6 +59,7 @@ shock_guard = "strategies.crypto.shock_guard:STRATEGY_SPEC"
 reference_roundtrip = "strategies.futures.reference_roundtrip:STRATEGY_SPEC"
 hold_one = "strategies.futures.hold_one:STRATEGY_SPEC"
 ema_trend = "strategies.futures.ema_trend:STRATEGY_SPEC"
+rsi_revert = "strategies.futures.rsi_revert:STRATEGY_SPEC"
 kronos = "strategies.crypto.kronos:STRATEGY_SPEC"
 
 [build-system]

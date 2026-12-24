@@ -59,6 +59,10 @@ EXPECTED_STRATEGY_PATHS: dict[str, tuple[str, str]] = {
         "strategies.futures.ema_trend:EmaTrendStrategy",
         "strategies.futures.ema_trend:EmaTrendConfig",
     ),
+    "rsi_revert": (
+        "strategies.futures.rsi_revert:RsiRevertStrategy",
+        "strategies.futures.rsi_revert:RsiRevertConfig",
+    ),
 }
 
 
