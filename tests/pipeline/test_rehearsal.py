@@ -146,3 +146,20 @@ def test_open_market_checks_bars_and_uses_its_own_client_ids(tmp_path: Path) -> 
     assert cfg.trader_id.value == "PAPER-Rehearsal"  # type: ignore[attr-defined]
     assert cfg.data_clients["IBKR"].ibg_client_id == rh.NODE_CLIENT_ID  # type: ignore[attr-defined]
     assert rh.NODE_CLIENT_ID not in (11, 91) and rh.PROBE_CLIENT_ID not in (11, 91)
+
+
+def test_the_report_is_saved_and_a_crash_is_readable(tmp_path: Path) -> None:
+    def crashing_node(config: object, strategy: rh.RehearsalStrategy) -> None:
+        raise RuntimeError("no bars")
+
+    code = rh.run(
+        connect=lambda: FakeGateway(), run_node=crashing_node, now=lambda: OPEN, state_dir=tmp_path
+    )
+    assert code == 1
+    assert "RuntimeError: no bars" in (tmp_path / "last-report.txt").read_text()
+
+    strategy = _strategy(tmp_path)
+    strategy.findings.passed("SPY loaded", "SPY.SMART")
+    rh._print_report(strategy)
+    saved = (tmp_path / "last-report.txt").read_text()
+    assert "SPY loaded: SPY.SMART" in saved and "rehearsal passed" in saved
