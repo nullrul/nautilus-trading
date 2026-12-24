@@ -402,7 +402,21 @@ def load_closes(path: Path) -> list[tuple[str, float]]:
     return [(str(day), float(close)) for day, close in daily.items() if close > 0]
 
 
-_PREFIX = {"ema_trend": "Trend"}
+_PREFIX = {"ema_trend": "Trend", "rsi_revert": "Rsi"}
+_FAILS_DEFAULT = (
+    "It stops working when the market behaves unlike the prices it was tested on, and costs "
+    "eat small gains."
+)
+_FAILS = {
+    "ema_trend": (
+        "In choppy sideways markets a trend rule buys and sells again and again and costs eat "
+        "the gains. In a fast crash it exits late."
+    ),
+    "rsi_revert": (
+        "In a steady fall it keeps buying dips that do not bounce, and it sits out the "
+        "strongest part of a rally. Few trades means the test says little."
+    ),
+}
 
 
 def next_pot_key(strategy: str, taken: Sequence[str]) -> str:
@@ -472,10 +486,7 @@ def write_pitch_file(  # noqa: PLR0913 - one pitch file has these parts
             "Costs counted": "A fee on every fill and slippage on every fill, doubled for the test",
         },
         limits=limits,
-        when_it_fails=(
-            "In choppy sideways markets a trend rule buys and sells again and again and costs "
-            "eat the gains. In a fast crash it exits late."
-        ),
+        when_it_fails=_FAILS.get(cand.strategy, _FAILS_DEFAULT),
         today=today,
         backtest=_backtest_for_pitch(ev, closes, score, data_used),
     )

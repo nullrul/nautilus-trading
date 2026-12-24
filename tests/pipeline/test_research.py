@@ -299,3 +299,10 @@ def test_rsi_revert_refuses_inverted_thresholds(tmp_path: Path) -> None:
     cand = Candidate("bad", "rsi_revert", {"buy_below": 0.7, "sell_above": 0.3})
     with pytest.raises(ValueError, match="buy_below"):
         run_candidate(cand, _path([(10, 100.0, 101.0)]), Costs(), tmp_path)
+
+
+def test_failure_text_matches_the_kind_of_rule() -> None:
+    from nautilus_trading.pipeline.research import _FAILS, next_pot_key  # noqa: PLC0415
+
+    assert "dips" in _FAILS["rsi_revert"] and "trend rule" in _FAILS["ema_trend"]
+    assert next_pot_key("rsi_revert", ["Rsi-001"]) == "Rsi-002"
