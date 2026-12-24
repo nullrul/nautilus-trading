@@ -9,7 +9,7 @@
 # Strategy module path (relative to strategies/), e.g. forex.ema_cross
 STRATEGY ?= forex.ema_cross
 
-.PHONY: help install install-kronos test test-unit test-kronos lint lint-fix validate backtest backtest-crypto backtest-kronos smoke-paper-order strategies jupyter clean
+.PHONY: help install install-kronos test test-unit test-kronos lint lint-fix validate backtest backtest-crypto backtest-kronos smoke-paper-order rehearse strategies jupyter clean
 
 # Default target
 help:
@@ -34,6 +34,7 @@ help:
 	@echo "  make backtest-crypto   - Run crypto backtest with Binance data"
 	@echo "  make backtest-kronos   - Run Kronos foundation model backtest (fetches Binance data)"
 	@echo "  make smoke-paper-order - Submit one off-market LIMIT to Binance Testnet (opt-in)"
+	@echo "  make rehearse          - No-orders rehearsal against IB Gateway (paper port 4002)"
 	@echo "  make strategies        - List all available strategies"
 	@echo "  make jupyter           - Launch Jupyter Lab with strategy notebooks"
 	@echo ""
@@ -168,6 +169,9 @@ backtest-kronos:
 # and BINANCE_TESTNET_ED25519_KEY_PATH to be set in nautilus/.env.local,
 # because this target runs the script from the nautilus/ working directory.
 # Usage: make smoke-paper-order STRATEGY=ema_cross
+rehearse:
+	cd nautilus && uv run python -m nautilus_trading.pipeline.rehearsal
+
 smoke-paper-order:
 	@if [ -z "$(STRATEGY)" ] || [ "$(STRATEGY)" = "forex.ema_cross" ]; then \
 	  echo "Usage: make smoke-paper-order STRATEGY=<name>"; \
