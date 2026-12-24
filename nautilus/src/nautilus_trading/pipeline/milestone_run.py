@@ -80,8 +80,11 @@ TERMS = ContractTerms("2027-03-19", 5, 0.25, "USD", "CME")
 STOCK_ID = InstrumentId.from_str("SPY.SMART")
 # Assumption (needs the live gateway): IB names the March 2027 MES "MESH7" on venue CME.
 FUTURE_ID = InstrumentId.from_str("MESH7.CME")
-STOCK_BAR = BarType.from_str(f"{STOCK_ID}-1-MINUTE-LAST-EXTERNAL")
-FUTURE_BAR = BarType.from_str(f"{FUTURE_ID}-1-MINUTE-LAST-EXTERNAL")
+# PAPER_TRADER_BARS=ticks builds the bars from IB's delayed ticks, for the case that IB's own bar
+# stream is closed to the paper account. The default is IB's bars.
+_BAR_SOURCE = "INTERNAL" if os.environ.get("PAPER_TRADER_BARS") == "ticks" else "EXTERNAL"
+STOCK_BAR = BarType.from_str(f"{STOCK_ID}-1-MINUTE-LAST-{_BAR_SOURCE}")
+FUTURE_BAR = BarType.from_str(f"{FUTURE_ID}-1-MINUTE-LAST-{_BAR_SOURCE}")
 MAX_BAR_AGE = timedelta(minutes=30)
 FIRST_BAR_WAIT_S = 300
 DEADLINE_S = 1800

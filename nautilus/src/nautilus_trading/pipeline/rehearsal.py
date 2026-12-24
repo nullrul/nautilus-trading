@@ -23,7 +23,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from nautilus_trader.config import TradingNodeConfig
-from nautilus_trader.model.data import Bar
+from nautilus_trader.model.data import Bar, BarType
 
 from nautilus_trading.pipeline.ledger import FillLedger
 from nautilus_trading.pipeline.milestone import ContractMismatch, verify_contract
@@ -45,6 +45,10 @@ STATE_DIR = Path(__file__).resolve().parents[3] / ".rehearsal-state"
 PROBE_CLIENT_ID = 92  # not the service's probe (91) or node (11) ids
 NODE_CLIENT_ID = 93
 WAIT_S = 150
+# The same bars, built by Nautilus from the delayed ticks, in case IB's own bar stream is closed
+# to a paper account (IB warning 2188). The rehearsal tries both, so one run shows which works.
+STOCK_TICK_BAR = BarType.from_str(f"{STOCK_ID}-1-MINUTE-LAST-INTERNAL")
+FUTURE_TICK_BAR = BarType.from_str(f"{FUTURE_ID}-1-MINUTE-LAST-INTERNAL")
 
 
 class RehearsalConfig(PotStrategyConfig, frozen=True):
@@ -103,6 +107,8 @@ class RehearsalStrategy(PotStrategy):
         if self.config.check_bars:
             self.subscribe_bars(STOCK_BAR)
             self.subscribe_bars(FUTURE_BAR)
+            self.subscribe_bars(STOCK_TICK_BAR)
+            self.subscribe_bars(FUTURE_TICK_BAR)
         now = self.clock.utc_now()
         self.clock.set_time_alert("files", now + timedelta(seconds=5), self._write_files)
         self.clock.set_time_alert(
@@ -130,10 +136,15 @@ class RehearsalStrategy(PotStrategy):
         self._finished = True
         try:
             if self.config.check_bars:
-                for name, bar_type in (("SPY bars", STOCK_BAR), ("MES bars", FUTURE_BAR)):
-                    count = self._bars.get(str(bar_type), 0)
-                    if count:
-                        self.findings.passed(name, f"{count} received")
+                for name, own, built in (
+                    ("SPY bars", STOCK_BAR, STOCK_TICK_BAR),
+                    ("MES bars", FUTURE_BAR, FUTURE_TICK_BAR),
+                ):
+                    from_ib = self._bars.get(str(own), 0)
+                    from_ticks = self._bars.get(str(built), 0)
+                    detail = f"{from_ib} from IB bars, {from_ticks} built from ticks"
+                    if from_ib or from_ticks:
+                        self.findings.passed(name, detail)
                     else:
                         self.findings.failed(name, f"none in {self.config.wait_s} seconds")
             else:
