@@ -171,9 +171,17 @@ def run_rehearsal_node(
 
 
 def _print_report(strategy: RehearsalStrategy) -> None:
-    for name, detail in strategy.findings.checks.items():
-        print(f"{name}: {detail}")  # noqa: T201 - the report is stdout by design
-    print("rehearsal " + ("passed" if strategy.findings.ok else "FAILED"))  # noqa: T201
+    lines = [f"{name}: {detail}" for name, detail in strategy.findings.checks.items()]
+    lines.append("rehearsal " + ("passed" if strategy.findings.ok else "FAILED"))
+    text = "\n".join(lines)
+    print(text)  # noqa: T201 - the report is stdout by design
+    _save(Path(strategy.config.state_dir), text)
+
+
+def _save(state_dir: Path, text: str) -> None:
+    """Keep the last report in a file, so it can be read without the terminal it ran in."""
+    stamp = datetime.now(UTC).isoformat(timespec="seconds")
+    (state_dir / "last-report.txt").write_text(f"{stamp}\n{text}\n")
 
 
 def _connect() -> Gateway:  # pragma: no cover - needs IB Gateway
@@ -206,6 +214,25 @@ def run(
         RehearsalConfig(pot_id="Rehearsal", state_dir=str(state_dir), check_bars=market_open),
         report=_print_report,
     )
+    try:
+        _run(run_node, account, port, state_dir, strategy)
+    except Exception as exc:  # noqa: BLE001 - a crash is a result too, and must be readable
+        text = f"the node stopped with {type(exc).__name__}: {exc}\nrehearsal FAILED"
+        print(text)  # noqa: T201
+        _save(state_dir, text)
+        return 1
+    if strategy.exit_code == 0 and not market_open:
+        return 3
+    return strategy.exit_code
+
+
+def _run(
+    run_node: Callable[[TradingNodeConfig, RehearsalStrategy], None],
+    account: str,
+    port: int,
+    state_dir: Path,
+    strategy: RehearsalStrategy,
+) -> None:
     run_node(
         build_milestone_node_config(
             account,
@@ -217,9 +244,6 @@ def run(
         ),
         strategy,
     )
-    if strategy.exit_code == 0 and not market_open:
-        return 3
-    return strategy.exit_code
 
 
 def main() -> None:
